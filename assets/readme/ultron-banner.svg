@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 140" width="840" height="140" role="img" aria-label="ULTRON — Your desktop. Your intelligence. Your ULTRON.">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#100609"/>
+      <stop offset="50%" stop-color="#180A0F"/>
+      <stop offset="100%" stop-color="#100609"/>
+    </linearGradient>
+    <linearGradient id="scanGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#FF334F" stop-opacity="0"/>
+      <stop offset="35%" stop-color="#FF334F" stop-opacity="0.45"/>
+      <stop offset="50%" stop-color="#8DEBFF" stop-opacity="0.9"/>
+      <stop offset="65%" stop-color="#FF334F" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#FF334F" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="titleGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FFF0F2"/>
+      <stop offset="45%" stop-color="#FF8997"/>
+      <stop offset="100%" stop-color="#FF334F"/>
+    </linearGradient>
+    <pattern id="grid" width="16" height="16" patternUnits="userSpaceOnUse">
+      <path d="M 16 0 L 0 0 0 16" fill="none" stroke="#FF334F" stroke-opacity="0.06" stroke-width="1"/>
+    </pattern>
+  </defs>
+
+  <!-- Outer dark crimson terminal frame -->
+  <rect x="0" y="0" width="840" height="140" rx="4" fill="url(#bgGrad)"/>
+  <rect x="0" y="0" width="840" height="140" rx="4" fill="url(#grid)"/>
+  <rect x="6" y="6" width="828" height="128" fill="none" stroke="#FF334F" stroke-opacity="0.35" stroke-width="1.5"/>
+
+  <!-- Stepped pixel corners -->
+  <path d="M6 22 V6 H22 M818 6 H834 V22 M6 118 V134 H22 M818 134 H834 V118" fill="none" stroke="#FF334F" stroke-width="2.5"/>
+  <rect x="14" y="14" width="4" height="4" fill="#8DEBFF" opacity="0.85">
+    <animate attributeName="opacity" values="0.35;1;0.35" dur="3.2s" repeatCount="indefinite"/>
+  </rect>
+  <rect x="822" y="14" width="4" height="4" fill="#8DEBFF" opacity="0.85">
+    <animate attributeName="opacity" values="0.35;1;0.35" dur="3.2s" repeatCount="indefinite"/>
+  </rect>
+
+  <!-- Subtle animated horizontal scan bar -->
+  <rect x="16" y="16" width="808" height="2" fill="url(#scanGrad)" opacity="0.7">
+    <animate attributeName="y" values="16;122;16" dur="6s" repeatCount="indefinite"/>
+  </rect>
+
+  <!-- Title -->
+  <text x="420" y="68" text-anchor="middle" fill="url(#titleGrad)" font-family="'Courier New', Consolas, monospace" font-size="44" font-weight="700" letter-spacing="16">U L T R O N</text>
+
+  <!-- Divider LEDs -->
+  <line x1="210" y1="84" x2="630" y2="84" stroke="#FF334F" stroke-opacity="0.4" stroke-width="1"/>
+  <rect x="417" y="82" width="6" height="4" fill="#8DEBFF">
+    <animate attributeName="opacity" values="0.4;1;0.4" dur="2.4s" repeatCount="indefinite"/>
+  </rect>
+
+  <!-- Tagline (always readable even without animation) -->
+  <text x="420" y="109" text-anchor="middle" fill="#FFF0F2" fill-opacity="0.92" font-family="'Courier New', Consolas, monospace" font-size="14" letter-spacing="2.2">Your desktop. Your intelligence. Your ULTRON.</text>
+</svg>
