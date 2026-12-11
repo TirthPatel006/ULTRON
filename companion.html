@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ULTRON Companion</title>
+<style>
+@font-face{font-family:Doto;src:url('./fonts/doto-latin.woff2') format('woff2');font-weight:100 900;font-display:swap}
+@font-face{font-family:Martian;src:url('./fonts/martian-mono-latin.woff2') format('woff2');font-weight:100 800;font-display:swap}
+:root{color:#fff0f2;font:11px Martian,Consolas,monospace}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;background:transparent;overflow:hidden;user-select:none}
+.shell{height:100vh;width:100vw;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:8px;padding:10px 8px 14px;pointer-events:none}
+.orbWrap{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;pointer-events:auto;cursor:grab;flex:none}
+.orbWrap:active{cursor:grabbing}
+.orb{width:140px;height:140px;position:relative;filter:drop-shadow(0 0 10px rgba(255,51,79,.55));transition:filter 160ms steps(4,end)}
+.orb.small{width:104px;height:104px}
+.orb.large{width:184px;height:184px}
+canvas{width:100%;height:100%;image-rendering:pixelated;display:block}
+.orb[data-state="listening"]{filter:drop-shadow(0 0 14px rgba(141,235,255,.72))}
+.orb[data-state="thinking"],.orb[data-state="searching"],.orb[data-state="acting"]{filter:drop-shadow(0 0 15px rgba(255,137,151,.75))}
+.orb[data-state="speaking"]{filter:drop-shadow(0 0 16px rgba(255,51,79,.85))}
+.orb[data-state="success"]{filter:drop-shadow(0 0 16px rgba(255,240,242,.75))}
+.orb[data-state="error"]{filter:drop-shadow(0 0 18px rgba(255,0,60,.95))}
+.orb[data-state="sleeping"],.orb[data-state="disconnected"]{filter:drop-shadow(0 0 5px rgba(124,47,64,.45))}
+.status{font:900 10px Doto,Consolas,monospace;letter-spacing:.16em;color:#ff8997;text-shadow:0 0 7px rgba(255,51,79,.55);background:rgba(16,6,9,.78);padding:2px 6px}
+.status[hidden]{display:none}
+.status:before{content:'';display:inline-block;width:5px;height:5px;background:#ff334f;margin-right:5px;vertical-align:1px;box-shadow:0 0 6px #ff334f}
+.pxBox{--step:2px;clip-path:polygon(calc(var(--step)*2) 0,calc(100% - var(--step)*2) 0,calc(100% - var(--step)*2) var(--step),calc(100% - var(--step)) var(--step),calc(100% - var(--step)) calc(var(--step)*2),100% calc(var(--step)*2),100% calc(100% - var(--step)*2),calc(100% - var(--step)) calc(100% - var(--step)*2),calc(100% - var(--step)) calc(100% - var(--step)),calc(100% - var(--step)*2) calc(100% - var(--step)),calc(100% - var(--step)*2) 100%,calc(var(--step)*2) 100%,calc(var(--step)*2) calc(100% - var(--step)),var(--step) calc(100% - var(--step)),var(--step) calc(100% - var(--step)*2),0 calc(100% - var(--step)*2),0 calc(var(--step)*2),var(--step) calc(var(--step)*2),var(--step) var(--step),calc(var(--step)*2) var(--step));background:#ff334f;padding:2px;width:100%;max-width:316px;pointer-events:auto;box-shadow:0 0 14px rgba(255,51,79,.32)}
+.bubbleInner{background:#180a0ff7;padding:8px 10px;clip-path:inherit;display:flex;flex-direction:column;gap:4px;cursor:pointer}
+.progressLine{font:10px/1.25 Martian,Consolas,monospace;color:#8debff;letter-spacing:.03em;border-bottom:1px dashed #4a1d28;padding-bottom:4px}
+.progressLine[hidden]{display:none}
+.userLine{font:10px/1.35 Martian,Consolas,monospace;color:#e8faff;border-left:2px solid #8debff;padding-left:6px;white-space:pre-wrap;overflow-wrap:anywhere}
+.userLine[hidden]{display:none}
+.response{position:relative;color:#fff0f2;border-left:2px solid #ff334f;padding-left:6px;font:900 12px/1.35 Doto,Consolas,monospace;letter-spacing:.03em;max-height:112px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
+.response.expanded{max-height:200px}
+.response[hidden],.pxBox[hidden]{display:none}
+.streamCursor{display:inline-block;width:6px;height:11px;background:#ff334f;margin-left:3px;vertical-align:-1px;animation:blinkCursor 700ms steps(2) infinite}
+@keyframes blinkCursor{50%{opacity:0}}
+.bubbleBar{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-top:4px;padding-top:4px;border-top:1px dashed #4a1d28;font:10px Martian,Consolas,monospace;color:#b88a94}
+.bubbleBar button{border:0;background:transparent;color:#ff8997;font:inherit;padding:0 2px;cursor:pointer}
+.bubbleBar button:hover{color:#fff0f2;text-decoration:underline}
+.inputRow{display:flex;align-items:flex-end;background:#180a0ff7;min-height:32px;clip-path:inherit}
+.inputRow textarea{min-width:0;flex:1;background:transparent;color:#fff0f2;border:0;padding:7px 9px;font:11px/1.35 Martian,Consolas,monospace;outline:none;resize:none;max-height:76px;user-select:text}
+.inputRow textarea::placeholder{color:#b88a94}
+.inputRow button{width:28px;height:30px;border:0;background:#ff334f;color:#270309;font:900 16px Doto,Consolas,monospace;cursor:pointer;flex:none}
+.inputRow button:hover{background:#ff8997}
+.pxBox:focus-within{background:#ff8997}
+@media(prefers-reduced-motion:reduce){.orb{transition:none}.streamCursor{animation:none}}
+</style>
+</head>
+<body>
+<div class="shell">
+  <div id="bubbleBox" class="pxBox" hidden>
+    <div id="bubbleInner" class="bubbleInner" title="Click to dismiss">
+      <div id="progressLine" class="progressLine" hidden></div>
+      <div id="userLine" class="userLine" hidden></div>
+      <div id="response" class="response" hidden></div>
+    </div>
+  </div>
+  <div id="orbWrap" class="orbWrap" title="Click to talk · Drag to move · Double-click to type · Right-click for menu">
+    <div id="orb" class="orb" data-state="starting">
+      <canvas id="sphere" width="128" height="128" aria-hidden="true"></canvas>
+    </div>
+    <div id="status" class="status" hidden>IDLE</div>
+  </div>
+  <form id="form" class="pxBox" hidden>
+    <div class="inputRow">
+      <textarea id="input" rows="1" aria-label="Ask ULTRON" placeholder="ASK ULTRON... (ENTER TO SEND, ESC TO CLOSE)"></textarea>
+      <button type="submit" aria-label="Send">↗</button>
+    </div>
+  </form>
+</div>
+<script type="module" src="companion.js"></script>
+</body>
+</html>

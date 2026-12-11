@@ -1,0 +1,17 @@
+node_modules/
+dist/
+dist-electron/
+release/
+release-*/
+coverage/
+.env
+.env.*
+!.env.example
+*.log
+*.db
+*.sqlite
+*.sqlite3
+*.pem
+*.key
+cache/
+temp/
