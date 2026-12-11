@@ -31,7 +31,7 @@ jobs:
           pnpm test
           pnpm build
       - name: Package Windows x64 installer and portable
-        run: pnpm exec electron-builder --win nsis portable --x64 --config.directories.output=release-dist
+        run: pnpm exec electron-builder --win nsis portable --x64 --publish never --config.directories.output=release-dist
       - name: Generate SHA256SUMS
         shell: pwsh
         run: |
