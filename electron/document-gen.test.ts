@@ -1,11 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { generateDocumentFile, validateGeneratedDocument } from './document-gen.js';
 
 describe('Document generation engine', () => {
   it('generates valid PDF, DOCX, XLSX, and PPTX files inside user profile', () => {
-    const tmp = fs.mkdtempSync(path.join(process.cwd(), 'tmp-docgen-test-'));
+    const baseDir = process.cwd().toLowerCase().startsWith(os.homedir().toLowerCase() + path.sep)
+      ? process.cwd()
+      : os.homedir();
+    const tmp = fs.mkdtempSync(path.join(baseDir, 'tmp-docgen-test-'));
     try {
       const formats = ['pdf', 'docx', 'xlsx', 'pptx'] as const;
       for (const fmt of formats) {
