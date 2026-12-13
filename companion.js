@@ -1,4 +1,5 @@
 import { createSoundEngine } from './sfx.js';
+import { createClassicOrbRenderer, createPixel2DRenderer, drawChamferedBeamBorderCanvas } from './classic-orb.js';
 
 const orbWrap = document.getElementById('orbWrap');
 const orb = document.getElementById('orb');
@@ -6,6 +7,7 @@ const canvas = document.getElementById('sphere');
 const ctx = canvas.getContext('2d', { alpha: true });
 const statusEl = document.getElementById('status');
 const bubbleBox = document.getElementById('bubbleBox');
+const borderCanvas = document.getElementById('borderCanvas');
 const bubbleInner = document.getElementById('bubbleInner');
 const progressLine = document.getElementById('progressLine');
 const userLine = document.getElementById('userLine');
@@ -15,31 +17,28 @@ const input = document.getElementById('input');
 const reducedMotionQuery = matchMedia('(prefers-reduced-motion: reduce)');
 
 const sfx = createSoundEngine();
-const LOGICAL = 64;
-const CELL = 2;
+let activeRendererMode = '3d';
+let engine = createClassicOrbRenderer();
+function syncRendererMode(mode) {
+  const target = mode === '2d' ? '2d' : '3d';
+  if (target === activeRendererMode && engine) return;
+  activeRendererMode = target;
+  engine = target === '2d' ? createPixel2DRenderer() : createClassicOrbRenderer();
+}
 const TAU = Math.PI * 2;
-const MAX_DOTS = 640;
-
-const BAYER4 = new Float32Array([
-  0.03125, 0.53125, 0.15625, 0.65625,
-  0.78125, 0.28125, 0.90625, 0.40625,
-  0.21875, 0.71875, 0.09375, 0.59375,
-  0.96875, 0.46875, 0.84375, 0.34375
-]);
-
-// V5 Color System: #7A1028 dark, #E62B45 mid, #FF334F primary, #FF8997 highlight, #FFF0F2 core, #8DEBFF ice blue
-const CRIMSON = [
-  [122, 16, 40],
-  [230, 43, 69],
-  [255, 51, 79],
-  [255, 137, 151],
-  [255, 240, 242]
-];
-const ICE_BLUE = [141, 235, 255];
 
 let runtimeState = 'idle';
 let previewState = null;
 let appearance = {
+  appearanceMode: 'classic',
+  rendererMode: '3d',
+  themePreset: 'crimson',
+  primaryColor: '#FF334F',
+  secondaryColor: '#8DEBFF',
+  highlightColor: '#FF8997',
+  shadowColor: '#7A1028',
+  glowColor: '#FF334F',
+  eyeColor: '#FF334F',
   size: 'default',
   opacity: 0.96,
   preset: 'cinematic',
@@ -59,29 +58,6 @@ let appearance = {
   bubbleDurationMs: 8500,
   showStatusLabel: false
 };
-
-// Pre-allocated particle buffers (zero per-frame allocations)
-const sphereX = new Float32Array(MAX_DOTS);
-const sphereY = new Float32Array(MAX_DOTS);
-const sphereZ = new Float32Array(MAX_DOTS);
-const ringX = new Float32Array(MAX_DOTS);
-const ringY = new Float32Array(MAX_DOTS);
-const ringZ = new Float32Array(MAX_DOTS);
-const geomX = new Float32Array(MAX_DOTS);
-const geomY = new Float32Array(MAX_DOTS);
-const geomZ = new Float32Array(MAX_DOTS);
-const scatterX = new Float32Array(MAX_DOTS);
-const scatterY = new Float32Array(MAX_DOTS);
-const curX = new Float32Array(MAX_DOTS);
-const curY = new Float32Array(MAX_DOTS);
-const curZ = new Float32Array(MAX_DOTS);
-const isBlueDot = new Uint8Array(MAX_DOTS);
-let dotCount = 480;
-
-// Grid z-buffer for depth-sorted LED pixels (64x64)
-const gridLevel = new Int8Array(LOGICAL * LOGICAL);
-const gridBlue = new Uint8Array(LOGICAL * LOGICAL);
-const gridDepth = new Float32Array(LOGICAL * LOGICAL);
 
 let spin = 0;
 let pointerX = 0;
@@ -118,46 +94,6 @@ let transcriptSettings = {
   keepCompleted: false
 };
 
-function rebuildParticles() {
-  const base = appearance.size === 'small' ? 280 : appearance.size === 'large' ? 580 : 480;
-  dotCount = Math.max(120, Math.min(MAX_DOTS, Math.round(base * (appearance.particleDensity || 1))));
-  const side = Math.ceil(Math.cbrt(dotCount));
-  for (let i = 0; i < dotCount; i++) {
-    const y = 1 - (2 * (i + 0.5)) / dotCount;
-    const r = Math.sqrt(Math.max(0, 1 - y * y));
-    const a = i * 2.399963229728653;
-    sphereX[i] = Math.cos(a) * r;
-    sphereY[i] = y;
-    sphereZ[i] = Math.sin(a) * r;
-    curX[i] = sphereX[i];
-    curY[i] = sphereY[i];
-    curZ[i] = sphereZ[i];
-
-    // Orbital ring / flattened oval formation
-    const ra = (i / dotCount) * TAU * 3;
-    const rr = 0.65 + (i % 7) * 0.06;
-    ringX[i] = Math.cos(ra) * rr;
-    ringY[i] = Math.sin(i * 0.9) * 0.22;
-    ringZ[i] = Math.sin(ra) * rr;
-
-    // Geometric lattice formation (thinking)
-    const gx = ((i % side) / Math.max(1, side - 1)) * 2 - 1;
-    const gy = ((Math.floor(i / side) % side) / Math.max(1, side - 1)) * 2 - 1;
-    const gz = ((Math.floor(i / (side * side)) % side) / Math.max(1, side - 1)) * 2 - 1;
-    const norm = Math.hypot(gx, gy, gz) || 1;
-    const scale = 0.85 / Math.max(1, norm * 0.72);
-    geomX[i] = gx * scale;
-    geomY[i] = gy * scale;
-    geomZ[i] = gz * scale;
-
-    scatterX[i] = Math.sin(i * 12.9898) * 1.1;
-    scatterY[i] = Math.cos(i * 78.233) * 1.1;
-    isBlueDot[i] = i % 23 === 0 ? 1 : 0;
-  }
-}
-
-rebuildParticles();
-
 function clamp(v, min, max) {
   return v < min ? min : v > max ? max : v;
 }
@@ -168,18 +104,6 @@ function isReducedMotion() {
 
 function activeState() {
   return previewState || runtimeState;
-}
-
-function putGrid(gx, gy, zDepth, level, blue) {
-  const ix = Math.round(gx);
-  const iy = Math.round(gy);
-  if (ix < 0 || iy < 0 || ix >= LOGICAL || iy >= LOGICAL) return;
-  const idx = iy * LOGICAL + ix;
-  if (gridLevel[idx] < 0 || zDepth > gridDepth[idx] || (Math.abs(zDepth - gridDepth[idx]) < 0.15 && level > gridLevel[idx])) {
-    gridLevel[idx] = level;
-    gridBlue[idx] = blue ? 1 : 0;
-    gridDepth[idx] = zDepth;
-  }
 }
 
 function startMaterialize() {
@@ -200,6 +124,54 @@ function startDisappear() {
   if (isReducedMotion()) {
     phase = 'hidden';
     window.companion.disappearDone();
+  }
+}
+
+let lastDiagSent = 0;
+let frameCounter = 0;
+let fpsWindowStart = performance.now();
+let measuredFps = 0;
+
+function reportDiag(selectedAppearance, lastError) {
+  frameCounter++;
+  const now = performance.now();
+  if (now - fpsWindowStart >= 1000) {
+    measuredFps = Math.round((frameCounter * 1000) / Math.max(1, now - fpsWindowStart));
+    frameCounter = 0;
+    fpsWindowStart = now;
+  }
+  if (!lastError && now - lastDiagSent < 1800) return;
+  lastDiagSent = now;
+  window.companion.reportRenderDiag?.({
+    initialized: true,
+    selectedAppearance: 'classic',
+    canvasWidth: canvas.width,
+    canvasHeight: canvas.height,
+    fps: measuredFps,
+    faceLoaded: false,
+    lastError: lastError ? String(lastError).slice(0, 220) : null
+  });
+}
+
+function renderClassicFallback(fctx, fcanvas, fspin, ft) {
+  const cw = fcanvas.width;
+  const ch = fcanvas.height;
+  fctx.clearRect(0, 0, cw, ch);
+  const cx = cw / 2;
+  const cy = ch / 2;
+  const rad = Math.min(cw, ch) * 0.34;
+  for (let i = 0; i < 320; i++) {
+    const y = 1 - (2 * (i + 0.5)) / 320;
+    const r = Math.sqrt(Math.max(0, 1 - y * y));
+    const a = i * 2.399963229728653 + fspin;
+    const x = Math.cos(a) * r;
+    const z = Math.sin(a) * r;
+    if (z < -0.2) continue;
+    const px = Math.round(cx + x * rad);
+    const py = Math.round(cy + (y + Math.sin(ft * 2) * 0.03) * rad);
+    const bright = z > 0.65 ? '#FFF0F2' : z > 0.25 ? '#FF334F' : '#7A1028';
+    fctx.fillStyle = bright;
+    fctx.fillRect(px, py, 3, 3);
   }
 }
 
@@ -260,9 +232,8 @@ function frame(now) {
     blinkOpen = st === 'sleeping' ? 0.12 : 1;
   }
 
-  const cx = LOGICAL / 2;
-  const cy = LOGICAL / 2 + (reduced || st === 'sleeping' ? 0 : Math.sin(t * 1.6) * 0.9);
-  const baseRad = st === 'sleeping' ? 18.5 : 20.5;
+  if (blinkOpen < 0) blinkOpen = 1;
+
   const spinBase =
     st === 'thinking' ? 1.55 :
     st === 'acting' ? 1.25 :
@@ -273,170 +244,55 @@ function frame(now) {
 
   if (!reduced) spin += dt * spinBase * (appearance.rotationSpeed || 1) * intensity;
 
-  const yaw = spin + pointerX * 0.42;
-  const pitch = -0.32 + pointerY * 0.24;
-  const cyw = Math.cos(yaw), syw = Math.sin(yaw);
-  const cp = Math.cos(pitch), sp = Math.sin(pitch);
-
-  const breath = reduced ? 1 : 1 + (st === 'sleeping' ? 0.02 : 0.016) * Math.sin(t * 1.7);
-  const audioExpand =
-    st === 'speaking' ? (smoothBands.low * 0.14 + smoothBands.rms * 0.1) * reactivity :
-    st === 'listening' ? smoothMic * 0.1 * reactivity :
-    successPulse * 0.16;
-
-  const glitchX = st === 'error' && !reduced ? (Math.sin(t * 47) > 0.6 ? Math.sin(t * 89) * 2.2 : 0) : 0;
-
-  gridLevel.fill(-1);
-  gridBlue.fill(0);
-  gridDepth.fill(-999);
-
-  if (phase === 'in' && phaseProgress < 0.18) {
-    const p = phaseProgress / 0.18;
-    const halfW = Math.max(1, Math.round(baseRad * p));
-    for (let x = -halfW; x <= halfW; x++) putGrid(cx + x, cy, 10, Math.abs(x) < 4 ? 4 : 2, false);
-  } else if (phase === 'out' && phaseProgress > 0.8) {
-    const p = 1 - (phaseProgress - 0.8) / 0.2;
-    const halfW = Math.max(1, Math.round(baseRad * p));
-    for (let x = -halfW; x <= halfW; x++) putGrid(cx + x, cy, 10, Math.abs(x) < 3 ? 3 : 1, false);
-  } else {
-    const morph = phase === 'in' ? clamp((phaseProgress - 0.14) / 0.86, 0, 1)
-      : phase === 'out' ? clamp(1 - phaseProgress / 0.84, 0, 1) : 1;
-    const easeMorph = 1 - Math.pow(1 - morph, 3);
-    const scatter = (1 - easeMorph) * 22;
-    const morphRate = Math.min(1, dt * 6.5);
-    const useMorph = appearance.shapeMorphing !== false;
-
-    const scanLineY = ((t * 1.35) % 2) - 1; // -1..1 sweep for scanning
-    const fov = 76;
-    const camZ = 68;
-
-    for (let i = 0; i < dotCount; i++) {
-      let tx = sphereX[i];
-      let ty = sphereY[i];
-      let tz = sphereZ[i];
-      if (useMorph) {
-        if (st === 'thinking') {
-          tx = geomX[i]; ty = geomY[i]; tz = geomZ[i];
-        } else if (st === 'acting' || st === 'pointing') {
-          tx = ringX[i]; ty = ringY[i]; tz = ringZ[i];
-        }
-      }
-
-      curX[i] += (tx - curX[i]) * morphRate;
-      curY[i] += (ty - curY[i]) * morphRate;
-      curZ[i] += (tz - curZ[i]) * morphRate;
-
-      const rx = curX[i] * cyw + curZ[i] * syw;
-      const rz0 = -curX[i] * syw + curZ[i] * cyw;
-      const ry = curY[i] * cp - rz0 * sp;
-      const rz = curY[i] * sp + rz0 * cp;
-
-      const waveDriver =
-        st === 'speaking' ? smoothBands.mid * 0.22 * reactivity :
-        st === 'listening' ? smoothMic * 0.14 * reactivity :
-        st === 'scanning' ? 0.06 : 0.025;
-      const wave = reduced ? 0 : Math.sin(curY[i] * 7 - t * (st === 'speaking' ? 9 : 3.2)) * waveDriver;
-
-      const r = baseRad * breath * (1 + audioExpand + wave);
-      const wx = rx * r * easeMorph + scatterX[i] * scatter + glitchX;
-      const wy = ry * r * easeMorph + scatterY[i] * scatter;
-      const wz = rz * r * easeMorph;
-
-      const persp = fov / (camZ - wz);
-      const px = cx + wx * persp;
-      const py = cy + wy * persp;
-
-      if (rz < -0.18) {
-        if (BAYER4[((Math.round(py) & 3) << 2) | (Math.round(px) & 3)] < 0.45 * easeMorph) {
-          putGrid(px, py, wz, st === 'disconnected' ? 0 : 0, false);
-        }
-        continue;
-      }
-
-      const lam = clamp(-rx * 0.45 - ry * 0.6 + rz * 0.66, 0, 1);
-      let lv = 0.8 + lam * 1.9 + (st === 'speaking' ? smoothBands.high * 1.6 : 0) + (rz > 0.68 ? 0.5 : 0);
-      if (st === 'disconnected' || st === 'sleeping') lv *= 0.45;
-      if (successPulse > 0) lv += successPulse * 1.5;
-
-      const nearScan = st === 'scanning' && Math.abs(ry - scanLineY) < 0.22;
-      if (nearScan) lv += 1.4;
-
-      const blue = Boolean(
-        appearance.iceBlueAccent &&
-        (nearScan || (isBlueDot[i] && (st === 'listening' || st === 'scanning' || (successPulse > 0.25))))
-      );
-      putGrid(px, py, wz, clamp(Math.round(lv * easeMorph), 0, 3), blue);
-    }
-
-    // Dynamic Crimson Core ("Heart")
-    if (easeMorph > 0.35) {
-      const coreScale =
-        st === 'sleeping' ? 0.1 :
-        st === 'disconnected' ? 0.08 :
-        0.15 + (st === 'speaking' ? smoothBands.low * 0.11 * reactivity : st === 'listening' ? smoothMic * 0.08 * reactivity : 0) + successPulse * 0.08;
-      const hr = Math.max(1, Math.round(baseRad * coreScale * easeMorph));
-      const hx = Math.round(cx + pointerX * 3.2);
-      const hy = Math.round(cy + pointerY * 2.5);
-      const hh = Math.max(0, Math.round(hr * blinkOpen));
-      const coreBoost = (appearance.coreBrightness || 1) >= 1.15 ? 4 : 3;
-
-      for (let y = -hr - 1; y <= hr + 1; y++) {
-        for (let x = -hr - 1; x <= hr + 1; x++) {
-          const dist = Math.hypot(x / (hr + 0.5), y / (hh + 0.5 || 0.5));
-          if (dist > 1.35) continue;
-          const level = st === 'disconnected' ? 0 : dist < 0.52 ? 4 : dist < 0.98 ? coreBoost : 1;
-          putGrid(hx + x, hy + y, 30, level, st === 'listening' && dist > 0.95 && appearance.iceBlueAccent);
-        }
-      }
-    }
-
-    // State HUD overlays
-    if (phase === 'shown') {
-      if (st === 'thinking' || st === 'scanning') {
-        for (let i = 0; i < 12; i++) {
-          const a = t * 3.4 - i * 0.09;
-          putGrid(cx + Math.cos(a) * (baseRad + 3.5), cy + Math.sin(a) * (baseRad + 3.5) * 0.95, 25, i < 3 ? 4 : i < 7 ? 3 : 1, st === 'scanning' && appearance.iceBlueAccent);
-        }
-      } else if (st === 'listening') {
-        for (let i = 0; i < 24; i++) {
-          if (i % 3 === 0) continue;
-          const a = (i / 24) * TAU + t * 0.8;
-          const rr = baseRad + 2.5 + smoothMic * 2.5 * reactivity;
-          putGrid(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr, 25, 2, appearance.iceBlueAccent);
-        }
-      } else if (st === 'acting' || st === 'pointing') {
-        for (let q = 0; q < 4; q++) {
-          const a = q * (TAU / 4) + TAU / 8 + t * 0.5;
-          for (let d = baseRad + 2; d <= baseRad + 4; d++) {
-            putGrid(cx + Math.cos(a) * d, cy + Math.sin(a) * d, 25, 3, false);
-          }
-        }
-      } else if (st === 'error') {
-        for (let i = -3; i <= 3; i++) {
-          putGrid(cx + i, cy + i, 35, 4, false);
-          putGrid(cx + i, cy - i, 35, 4, false);
-        }
-      } else if (interruptPulse > 0.1) {
-        for (let i = 0; i < 18; i++) {
-          const a = (i / 18) * TAU;
-          const rr = baseRad + (1 - interruptPulse) * 8;
-          putGrid(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr, 35, 4, appearance.iceBlueAccent);
-        }
-      }
-    }
+  try {
+    engine.renderFrame(ctx, canvas, {
+      appearance,
+      st,
+      t,
+      dt,
+      spin,
+      pointerX,
+      pointerY,
+      smoothMic,
+      bands: smoothBands,
+      blinkOpen,
+      phase,
+      phaseProgress,
+      successPulse,
+      interruptPulse,
+      reduced
+    });
+    reportDiag('classic', null);
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    reportDiag('classic', msg);
+    renderClassicFallback(ctx, canvas, spin, t);
   }
 
-  // Render crisp square LED pixels
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-  const pxSize = Math.max(1, Math.min(3, appearance.pixelSize || 2));
-  for (let gy = 0; gy < LOGICAL; gy++) {
-    for (let gx = 0; gx < LOGICAL; gx++) {
-      const idx = gy * LOGICAL + gx;
-      const lv = gridLevel[idx];
-      if (lv < 0) continue;
-      const rgb = gridBlue[idx] ? ICE_BLUE : CRIMSON[clamp(lv, 0, CRIMSON.length - 1)];
-      ctx.fillStyle = `rgb(${rgb[0]},${rgb[1]},${rgb[2]})`;
-      ctx.fillRect(gx * CELL, gy * CELL, pxSize, pxSize);
+  if (borderCanvas && !bubbleBox.hidden) {
+    try {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const bw = Math.round(bubbleBox.clientWidth * dpr);
+      const bh = Math.round(bubbleBox.clientHeight * dpr);
+      if (bw > 0 && bh > 0) {
+        if (borderCanvas.width !== bw) borderCanvas.width = bw;
+        if (borderCanvas.height !== bh) borderCanvas.height = bh;
+        drawChamferedBeamBorderCanvas(borderCanvas, {
+          enabled: transcriptSettings.borderAnimated !== false,
+          beamColor: '#FFFFFF',
+          accentColor: appearance.primaryColor || '#FF334F',
+          rotationSeconds: Number(transcriptSettings.beamRotationSec ?? (8 / Math.max(0.25, transcriptSettings.borderSpeed ?? 1))),
+          beamLengthRatio: transcriptSettings.beamLength ?? 0.10,
+          thickness: (transcriptSettings.borderThickness ?? 1.6) * dpr,
+          glowIntensity: transcriptSettings.beamGlow ?? 0.9,
+          borderOpacity: transcriptSettings.borderOpacity ?? 0.85,
+          showDots: transcriptSettings.showDots !== false,
+          phase: t,
+          reducedMotion: reduced
+        });
+      }
+    } catch {
+      // Transcript border failure must never halt companion orb rendering.
     }
   }
 }
@@ -542,18 +398,74 @@ function revealText(payload) {
   if (!streaming) scheduleAutoDismiss();
 }
 
+function hexToRgbTuple(hex) {
+  const clean = typeof hex === 'string' ? hex.replace('#', '').trim() : '';
+  if (!/^[0-9a-fA-F]{6}$/.test(clean)) return [255, 51, 79];
+  return [
+    parseInt(clean.slice(0, 2), 16),
+    parseInt(clean.slice(2, 4), 16),
+    parseInt(clean.slice(4, 6), 16)
+  ];
+}
+
+function syncThemeTokens(app) {
+  const accent = app.primaryColor || '#FF334F';
+  const secondary = app.secondaryColor || '#8DEBFF';
+  const [r, g, b] = hexToRgbTuple(accent);
+  const toLinear = c => {
+    const s = c / 255;
+    return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+  };
+  const lum = 0.2126 * toLinear(r) + 0.7152 * toLinear(g) + 0.0722 * toLinear(b);
+  const accentInk = lum > 0.42 ? '#100609' : '#FFF8FA';
+  const highlight = app.highlightColor || `rgb(${Math.min(255, r + 52)},${Math.min(255, g + 52)},${Math.min(255, b + 52)})`;
+  const root = document.documentElement.style;
+  root.setProperty('--accent', accent);
+  root.setProperty('--accent-rgb', `${r},${g},${b}`);
+  root.setProperty('--accent-hi', highlight);
+  root.setProperty('--accent-ink', accentInk);
+  root.setProperty('--accent-border', `rgba(${r},${g},${b},0.52)`);
+  root.setProperty('--accent-glow', `rgba(${r},${g},${b},0.28)`);
+  root.setProperty('--tint', `rgba(${r},${g},${b},0.10)`);
+  root.setProperty('--secondary', secondary);
+  root.setProperty('--cursor-color', accent);
+}
+
+let inputCloseTimer = null;
 function openInput() {
+  if (inputCloseTimer) { clearTimeout(inputCloseTimer); inputCloseTimer = null; }
+  form.classList.remove('closing');
   form.hidden = false;
+  if (!isReducedMotion()) {
+    form.classList.remove('opening');
+    void form.offsetWidth;
+    form.classList.add('opening');
+  }
   window.companion.interaction(true);
   input.focus();
   sfx.play('ui_click');
 }
 
 function hideInput() {
-  form.hidden = true;
-  input.value = '';
-  input.style.height = 'auto';
-  window.companion.interaction(false);
+  if (form.hidden) return;
+  if (isReducedMotion()) {
+    form.hidden = true;
+    input.value = '';
+    input.style.height = 'auto';
+    window.companion.interaction(false);
+    return;
+  }
+  form.classList.remove('opening');
+  form.classList.add('closing');
+  if (inputCloseTimer) clearTimeout(inputCloseTimer);
+  inputCloseTimer = setTimeout(() => {
+    inputCloseTimer = null;
+    form.hidden = true;
+    form.classList.remove('closing');
+    input.value = '';
+    input.style.height = 'auto';
+    if (!pointerDown && !dragging) window.companion.interaction(false);
+  }, 140);
 }
 
 // IPC bindings
@@ -663,67 +575,102 @@ window.companion.onAudioBands(next => {
   bands.high = next.high;
 });
 window.companion.onAppearance(next => {
-  const prevDensity = appearance.particleDensity;
-  const prevSize = appearance.size;
   appearance = { ...appearance, ...next };
+  syncRendererMode(appearance.rendererMode);
+  syncThemeTokens(appearance);
   orb.classList.remove('small', 'large');
   if (appearance.size === 'small') orb.classList.add('small');
   if (appearance.size === 'large') orb.classList.add('large');
   const glow = clamp(appearance.glowIntensity ?? 1, 0, 2);
-  orb.style.filter = glow === 0 ? 'none' : '';
+  const accent = appearance.primaryColor || '#FF334F';
+  const secondary = appearance.secondaryColor || '#8DEBFF';
+  orb.style.filter = glow === 0 ? 'none' : `drop-shadow(0 0 ${Math.round(12 * glow)}px ${accent})`;
+  if (responseEl) responseEl.style.borderLeftColor = accent;
+  if (userLine) userLine.style.borderLeftColor = secondary;
+  if (bubbleBox) bubbleBox.style.background = '';
+  statusEl.style.color = appearance.highlightColor || accent;
   statusEl.hidden = !appearance.showStatusLabel;
-  if (prevDensity !== appearance.particleDensity || prevSize !== appearance.size) rebuildParticles();
 });
 window.companion.onSoundSettings(next => sfx.configure(next));
 window.companion.onSoundPlay(name => sfx.play(name));
 
-// Pointer hitbox + manual drag vs click-to-talk
+// Pointer hitbox + threshold-gated manual drag vs click-to-talk (never follows cursor)
+const DRAG_THRESHOLD_PX = 6;
+let pointerDown = false;
 let dragging = false;
-let moved = false;
-let lastScreenX = 0;
-let lastScreenY = 0;
+let activePointerId = null;
+let startScreenX = 0;
+let startScreenY = 0;
+
+function cancelDrag() {
+  if (!pointerDown && !dragging) return;
+  const wasDragging = dragging;
+  const pid = activePointerId;
+  pointerDown = false;
+  dragging = false;
+  activePointerId = null;
+  if (pid !== null && orbWrap.hasPointerCapture(pid)) {
+    try { orbWrap.releasePointerCapture(pid); } catch { /* ignore */ }
+  }
+  if (wasDragging) window.companion.dragEnd();
+}
 
 orbWrap.addEventListener('pointerenter', () => window.companion.interaction(true));
 orbWrap.addEventListener('pointerleave', () => {
   pointerX = 0;
   pointerY = 0;
-  if (!dragging && form.hidden) window.companion.interaction(false);
+  if (!pointerDown && !dragging && form.hidden) window.companion.interaction(false);
 });
 orbWrap.addEventListener('pointermove', event => {
   const bounds = orb.getBoundingClientRect();
   pointerX = clamp((event.clientX - bounds.left - bounds.width / 2) / (bounds.width / 2), -1, 1);
   pointerY = clamp((event.clientY - bounds.top - bounds.height / 2) / (bounds.height / 2), -1, 1);
-  if (dragging) {
-    const dx = event.screenX - lastScreenX;
-    const dy = event.screenY - lastScreenY;
-    if (Math.abs(dx) > 3 || Math.abs(dy) > 3) moved = true;
+  if (pointerDown && !dragging && event.pointerId === activePointerId) {
+    const dist = Math.hypot(event.screenX - startScreenX, event.screenY - startScreenY);
+    if (dist >= DRAG_THRESHOLD_PX) {
+      dragging = true;
+      window.companion.dragStart();
+      try { orbWrap.setPointerCapture(event.pointerId); } catch { /* ignore */ }
+    }
   }
 });
 orbWrap.addEventListener('pointerdown', event => {
   sfx.unlock();
   if (event.button === 2) {
     event.preventDefault();
+    cancelDrag();
     window.companion.contextMenu();
     return;
   }
   if (event.button !== 0) return;
-  dragging = true;
-  moved = false;
-  lastScreenX = event.screenX;
-  lastScreenY = event.screenY;
-  window.companion.dragStart();
-  orbWrap.setPointerCapture(event.pointerId);
-});
-orbWrap.addEventListener('pointerup', event => {
-  if (!dragging) return;
+  pointerDown = true;
   dragging = false;
-  orbWrap.releasePointerCapture(event.pointerId);
-  if (moved) {
+  activePointerId = event.pointerId;
+  startScreenX = event.screenX;
+  startScreenY = event.screenY;
+});
+const handlePointerUp = event => {
+  if (!pointerDown || event.pointerId !== activePointerId) return;
+  const wasDragging = dragging;
+  const pid = activePointerId;
+  pointerDown = false;
+  dragging = false;
+  activePointerId = null;
+  if (pid !== null && orbWrap.hasPointerCapture(pid)) {
+    try { orbWrap.releasePointerCapture(pid); } catch { /* ignore */ }
+  }
+  if (wasDragging) {
     window.companion.dragEnd();
-  } else if (event.detail === 1) {
+  } else if (event.button === 0) {
     window.companion.clickOrb();
   }
-});
+};
+orbWrap.addEventListener('pointerup', handlePointerUp);
+window.addEventListener('pointerup', handlePointerUp);
+orbWrap.addEventListener('pointercancel', cancelDrag);
+window.addEventListener('blur', () => { if (!dragging) cancelDrag(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) cancelDrag(); });
+window.addEventListener('keydown', event => { if (event.key === 'Escape') cancelDrag(); });
 orbWrap.addEventListener('dblclick', () => openInput());
 orbWrap.addEventListener('contextmenu', event => {
   event.preventDefault();
@@ -751,7 +698,7 @@ input.addEventListener('keydown', event => {
 });
 input.addEventListener('input', () => {
   input.style.height = 'auto';
-  input.style.height = `${Math.min(72, input.scrollHeight)}px`;
+  input.style.height = `${Math.min(84, input.scrollHeight)}px`;
 });
 form.addEventListener('submit', event => {
   event.preventDefault();

@@ -8,51 +8,75 @@
 <style>
 @font-face{font-family:Doto;src:url('./fonts/doto-latin.woff2') format('woff2');font-weight:100 900;font-display:swap}
 @font-face{font-family:Martian;src:url('./fonts/martian-mono-latin.woff2') format('woff2');font-weight:100 800;font-display:swap}
-:root{color:#fff0f2;font:11px Martian,Consolas,monospace}
+:root{
+  --accent:#ff334f;
+  --accent-rgb:255,51,79;
+  --accent-hi:#ff8997;
+  --accent-ink:#fff8fa;
+  --accent-border:rgba(var(--accent-rgb),.48);
+  --accent-glow:rgba(var(--accent-rgb),.26);
+  --secondary:#8debff;
+  --input-bg:rgba(16,6,9,.94);
+  --tint:rgba(var(--accent-rgb),.10);
+  --placeholder:rgba(255,240,242,.52);
+  --cursor-color:#ff334f;
+  color:#fff0f2;
+  font:11px Martian,Consolas,monospace;
+}
 *{box-sizing:border-box}
 html,body{margin:0;width:100%;height:100%;background:transparent;overflow:hidden;user-select:none}
 .shell{height:100vh;width:100vw;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:8px;padding:10px 8px 14px;pointer-events:none}
 .orbWrap{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;pointer-events:auto;cursor:grab;flex:none}
 .orbWrap:active{cursor:grabbing}
-.orb{width:140px;height:140px;position:relative;filter:drop-shadow(0 0 10px rgba(255,51,79,.55));transition:filter 160ms steps(4,end)}
+.orb{width:140px;height:140px;position:relative;filter:drop-shadow(0 0 10px rgba(var(--accent-rgb),.55));transition:filter 160ms steps(4,end)}
 .orb.small{width:104px;height:104px}
 .orb.large{width:184px;height:184px}
 canvas{width:100%;height:100%;image-rendering:pixelated;display:block}
 .orb[data-state="listening"]{filter:drop-shadow(0 0 14px rgba(141,235,255,.72))}
-.orb[data-state="thinking"],.orb[data-state="searching"],.orb[data-state="acting"]{filter:drop-shadow(0 0 15px rgba(255,137,151,.75))}
-.orb[data-state="speaking"]{filter:drop-shadow(0 0 16px rgba(255,51,79,.85))}
+.orb[data-state="thinking"],.orb[data-state="searching"],.orb[data-state="acting"]{filter:drop-shadow(0 0 15px var(--accent-glow))}
+.orb[data-state="speaking"]{filter:drop-shadow(0 0 16px rgba(var(--accent-rgb),.85))}
 .orb[data-state="success"]{filter:drop-shadow(0 0 16px rgba(255,240,242,.75))}
 .orb[data-state="error"]{filter:drop-shadow(0 0 18px rgba(255,0,60,.95))}
-.orb[data-state="sleeping"],.orb[data-state="disconnected"]{filter:drop-shadow(0 0 5px rgba(124,47,64,.45))}
-.status{font:900 10px Doto,Consolas,monospace;letter-spacing:.16em;color:#ff8997;text-shadow:0 0 7px rgba(255,51,79,.55);background:rgba(16,6,9,.78);padding:2px 6px}
+.orb[data-state="sleeping"],.orb[data-state="disconnected"]{filter:drop-shadow(0 0 5px rgba(var(--accent-rgb),.32))}
+.status{font:900 10px Doto,Consolas,monospace;letter-spacing:.16em;color:var(--accent-hi);text-shadow:0 0 7px var(--accent-glow);background:rgba(16,6,9,.78);padding:2px 6px}
 .status[hidden]{display:none}
-.status:before{content:'';display:inline-block;width:5px;height:5px;background:#ff334f;margin-right:5px;vertical-align:1px;box-shadow:0 0 6px #ff334f}
-.pxBox{--step:2px;clip-path:polygon(calc(var(--step)*2) 0,calc(100% - var(--step)*2) 0,calc(100% - var(--step)*2) var(--step),calc(100% - var(--step)) var(--step),calc(100% - var(--step)) calc(var(--step)*2),100% calc(var(--step)*2),100% calc(100% - var(--step)*2),calc(100% - var(--step)) calc(100% - var(--step)*2),calc(100% - var(--step)) calc(100% - var(--step)),calc(100% - var(--step)*2) calc(100% - var(--step)),calc(100% - var(--step)*2) 100%,calc(var(--step)*2) 100%,calc(var(--step)*2) calc(100% - var(--step)),var(--step) calc(100% - var(--step)),var(--step) calc(100% - var(--step)*2),0 calc(100% - var(--step)*2),0 calc(var(--step)*2),var(--step) calc(var(--step)*2),var(--step) var(--step),calc(var(--step)*2) var(--step));background:#ff334f;padding:2px;width:100%;max-width:316px;pointer-events:auto;box-shadow:0 0 14px rgba(255,51,79,.32)}
-.bubbleInner{background:#180a0ff7;padding:8px 10px;clip-path:inherit;display:flex;flex-direction:column;gap:4px;cursor:pointer}
-.progressLine{font:10px/1.25 Martian,Consolas,monospace;color:#8debff;letter-spacing:.03em;border-bottom:1px dashed #4a1d28;padding-bottom:4px}
+.status:before{content:'';display:inline-block;width:5px;height:5px;background:var(--accent);margin-right:5px;vertical-align:1px;box-shadow:0 0 6px var(--accent)}
+.pxBox{position:relative;--step:2px;clip-path:polygon(calc(var(--step)*2) 0,calc(100% - var(--step)*2) 0,calc(100% - var(--step)*2) var(--step),calc(100% - var(--step)) var(--step),calc(100% - var(--step)) calc(var(--step)*2),100% calc(var(--step)*2),100% calc(100% - var(--step)*2),calc(100% - var(--step)) calc(100% - var(--step)*2),calc(100% - var(--step)) calc(100% - var(--step)),calc(100% - var(--step)*2) calc(100% - var(--step)),calc(100% - var(--step)*2) 100%,calc(var(--step)*2) 100%,calc(var(--step)*2) calc(100% - var(--step)),var(--step) calc(100% - var(--step)),var(--step) calc(100% - var(--step)*2),0 calc(100% - var(--step)*2),0 calc(var(--step)*2),var(--step) calc(var(--step)*2),var(--step) var(--step),calc(var(--step)*2) var(--step));background:var(--accent-border);padding:1.5px;width:100%;max-width:316px;pointer-events:auto;box-shadow:0 0 14px var(--accent-glow);transition:background-color 180ms ease,box-shadow 180ms ease}
+.borderCanvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
+.bubbleInner{background:var(--input-bg);padding:8px 10px;clip-path:inherit;display:flex;flex-direction:column;gap:4px;cursor:pointer}
+.progressLine{font:10px/1.25 Martian,Consolas,monospace;color:var(--secondary);letter-spacing:.03em;border-bottom:1px dashed var(--accent-border);padding-bottom:4px}
 .progressLine[hidden]{display:none}
-.userLine{font:10px/1.35 Martian,Consolas,monospace;color:#e8faff;border-left:2px solid #8debff;padding-left:6px;white-space:pre-wrap;overflow-wrap:anywhere}
+.userLine{font:10px/1.35 Martian,Consolas,monospace;color:#e8faff;border-left:2px solid var(--secondary);padding-left:6px;white-space:pre-wrap;overflow-wrap:anywhere}
 .userLine[hidden]{display:none}
-.response{position:relative;color:#fff0f2;border-left:2px solid #ff334f;padding-left:6px;font:900 12px/1.35 Doto,Consolas,monospace;letter-spacing:.03em;max-height:112px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
+.response{position:relative;color:#fff0f2;border-left:2px solid var(--accent);padding-left:6px;font:900 12px/1.35 Doto,Consolas,monospace;letter-spacing:.03em;max-height:112px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
 .response.expanded{max-height:200px}
 .response[hidden],.pxBox[hidden]{display:none}
-.streamCursor{display:inline-block;width:6px;height:11px;background:#ff334f;margin-left:3px;vertical-align:-1px;animation:blinkCursor 700ms steps(2) infinite}
+.streamCursor{display:inline-block;width:6px;height:11px;background:var(--cursor-color,var(--accent));margin-left:3px;vertical-align:-1px;animation:blinkCursor 700ms steps(2) infinite}
 @keyframes blinkCursor{50%{opacity:0}}
-.bubbleBar{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-top:4px;padding-top:4px;border-top:1px dashed #4a1d28;font:10px Martian,Consolas,monospace;color:#b88a94}
-.bubbleBar button{border:0;background:transparent;color:#ff8997;font:inherit;padding:0 2px;cursor:pointer}
+.bubbleBar{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-top:4px;padding-top:4px;border-top:1px dashed var(--accent-border);font:10px Martian,Consolas,monospace;color:rgba(255,240,242,.72)}
+.bubbleBar button{border:0;background:transparent;color:var(--accent-hi);font:inherit;padding:0 2px;cursor:pointer}
 .bubbleBar button:hover{color:#fff0f2;text-decoration:underline}
-.inputRow{display:flex;align-items:flex-end;background:#180a0ff7;min-height:32px;clip-path:inherit}
-.inputRow textarea{min-width:0;flex:1;background:transparent;color:#fff0f2;border:0;padding:7px 9px;font:11px/1.35 Martian,Consolas,monospace;outline:none;resize:none;max-height:76px;user-select:text}
-.inputRow textarea::placeholder{color:#b88a94}
-.inputRow button{width:28px;height:30px;border:0;background:#ff334f;color:#270309;font:900 16px Doto,Consolas,monospace;cursor:pointer;flex:none}
-.inputRow button:hover{background:#ff8997}
-.pxBox:focus-within{background:#ff8997}
-@media(prefers-reduced-motion:reduce){.orb{transition:none}.streamCursor{animation:none}}
+.inputShell{background:linear-gradient(var(--tint),var(--tint)),var(--input-bg);clip-path:inherit;transition:background-color 180ms ease}
+.inputRow{display:flex;align-items:flex-end;min-height:34px}
+.inputRow textarea{min-width:0;flex:1;background:transparent;color:#fff0f2;caret-color:var(--accent-hi);border:0;padding:8px 10px;font:11px/1.35 Martian,Consolas,monospace;outline:none;resize:none;max-height:84px;user-select:text}
+.inputRow textarea::placeholder{color:var(--placeholder)}
+.inputRow textarea::selection{background:var(--accent);color:var(--accent-ink)}
+.inputRow button{width:30px;height:30px;margin:2px;border:0;background:var(--accent);color:var(--accent-ink);font:900 15px Doto,Consolas,monospace;cursor:pointer;flex:none;transition:background-color 140ms ease,transform 100ms ease}
+.inputRow button:hover{background:var(--accent-hi)}
+.inputRow button:active{transform:scale(.94)}
+.inputHint{padding:0 10px 4px;font:9px/1.2 Martian,Consolas,monospace;color:var(--placeholder);letter-spacing:.02em;display:flex;justify-content:space-between}
+.pxBox:focus-within{background:var(--accent);box-shadow:0 0 18px var(--accent-glow)}
+#form.opening{animation:inputOpen 200ms cubic-bezier(.2,.8,.2,1) both}
+#form.closing{animation:inputClose 140ms cubic-bezier(.2,.8,.2,1) both;pointer-events:none}
+@keyframes inputOpen{0%{opacity:0;transform:translateY(6px) scale(.97)}100%{opacity:1;transform:none}}
+@keyframes inputClose{0%{opacity:1;transform:none}100%{opacity:0;transform:translateY(4px) scale(.97)}}
+@media(prefers-reduced-motion:reduce){.orb,.pxBox,.inputShell,.inputRow button{transition:none}.streamCursor,#form.opening,#form.closing{animation:none}}
 </style>
 </head>
 <body>
 <div class="shell">
   <div id="bubbleBox" class="pxBox" hidden>
+    <canvas id="borderCanvas" class="borderCanvas" aria-hidden="true"></canvas>
     <div id="bubbleInner" class="bubbleInner" title="Click to dismiss">
       <div id="progressLine" class="progressLine" hidden></div>
       <div id="userLine" class="userLine" hidden></div>
@@ -66,9 +90,12 @@ canvas{width:100%;height:100%;image-rendering:pixelated;display:block}
     <div id="status" class="status" hidden>IDLE</div>
   </div>
   <form id="form" class="pxBox" hidden>
-    <div class="inputRow">
-      <textarea id="input" rows="1" aria-label="Ask ULTRON" placeholder="ASK ULTRON... (ENTER TO SEND, ESC TO CLOSE)"></textarea>
-      <button type="submit" aria-label="Send">↗</button>
+    <div class="inputShell">
+      <div class="inputRow">
+        <textarea id="input" rows="1" aria-label="Ask ULTRON" placeholder="Ask ULTRON..."></textarea>
+        <button type="submit" aria-label="Send">↗</button>
+      </div>
+      <div class="inputHint"><span>Enter to send · Shift+Enter newline</span><span>Esc close</span></div>
     </div>
   </form>
 </div>

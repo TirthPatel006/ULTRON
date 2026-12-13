@@ -35,4 +35,59 @@
 
 - Live Gemini voice preview (`voice:preview`) across multiple native voices with real user API quota.
 - End-to-end interactive desktop tests (Brave voice conversation, real-time RVC conversion with a user-supplied `.pth` model, region capture UI, Windows startup login item, and live MCP server tool invocation).
-- Installer is unsigned (`release-final/ULTRON-Setup-1.0.0.exe`); Windows SmartScreen may warn on unsigned execution.
+- Installer is unsigned (`ULTRON-Setup-1.0.0-beta.1-x64.exe`); Windows SmartScreen may warn on unsigned execution.
+
+## V8.0 Official GitHub Publication (11 December 2026)
+
+- **Public repository**: `https://github.com/TirthPatel006/ULTRON` (`main`, commit `6bfa71765e8b42423dc51c9b8527f620391af39d`, MIT License `Copyright (c) 2026 Tirth Patel`).
+- **Pre-release**: `https://github.com/TirthPatel006/ULTRON/releases/tag/v1.0.0-beta.1` (`ULTRON v1.0.0-beta.1 — First Public Beta`).
+- **GitHub Actions**: `CI` (`48762144870`) passed in 1m10s; `Release Windows x64` (`48762155905`) passed in 4m59s.
+- **Published SHA256 checksums (`SHA256SUMS.txt`)**:
+  - `ULTRON-Setup-1.0.0-beta.1-x64.exe` (117,515,799 bytes): `cb772ce88e5f0d72b9428a9403ba37ec9a8fd919125e4070eb7ffbfb17c109af`
+  - `ULTRON-Portable-1.0.0-beta.1-x64.exe` (104,181,944 bytes): `04673271c5085d880c95209838afcc0a7eb8e7c4a5f1495ca35242f271273d1b`
+
+## v1.1.0-beta.2 Live Intelligence, Appearance & Windows Control (12 December 2026)
+
+- **Branch**: `feature/live-vision-and-next-gen-appearance`
+- **Automated Tests**: 21 test files / 61 tests passing (`tsc`, `eslint`, `vitest`, `vite build`, `tsc -p electron/tsconfig.json`).
+- **Completed & Verified**:
+  - Cursor-following permanently removed + 6px click-vs-drag state machine (`electron/companion.ts`, `companion.js`, `electron/companion.test.ts`).
+  - Continuous live vision presets, perceptual delta/blank detection, bounded queue, `powerMonitor` pause/resume, and Active Observation (`electron/screen-intel.ts`, `electron/main.ts`).
+  - Direct streaming writing (`electron/direct-writing.ts`, `direct_write_to_app`) with focus-loss pause/resume.
+  - Native Windows OS controls (`electron/windows-control.ts`) verified live read-only on Windows 11 (`os_get_volume` = 40%, `os_get_brightness` graceful unsupported-monitor response, `os_get_power_battery` = 100% charging, `os_get_network_status` = Wi-Fi 865 Mbps, `os_get_system_info` = i7-12800H / 20 cores).
+  - 8 spherical LED appearances + animated `ultron_face` + directional transcript border + Appearance Studio + Command Center (`appearance-renderer.js`, `src/appearance-studio.tsx`, `src/command-center.tsx`).
+- **Pending Live User-Session Verification**: End-to-end live Gemini Live video frame conversation, interactive Saturn/Face visual inspection, 500-word live Notepad/Word/VS Code focus-switch test, and interactive Windows volume/brightness/media adjustment.
+
+## v1.1.0-beta.3 Critical Bug Fixes & Reliability (12 December 2026)
+
+- **Root Causes Fixed**:
+  1. Invisible orb: `companion.js` referenced removed `LOGICAL` constant (`ReferenceError: LOGICAL is not defined`), halting `frame()` before `engine.renderFrame()`. Fixed and added independent Classic LED Orb fallback + `companion:render-diag`.
+  2. Live vision startup lag: `captureActiveDisplayFrame()` spawned synchronous `powershell.exe` + `Add-Type` on every frame; replaced with `nonBlocking: true` background active-window cache + `startupLatencyMs` / `liveState` telemetry.
+  3. App closing failure: `FindWindow` in `electron/automation.ts` required exact title equality (`Untitled - Notepad` != `Notepad`); upgraded to `ResolveWindows` + graceful `WM_CLOSE` + `IsWindow` closure verification + unsaved-document protection.
+  4. Brave-to-Notepad switching failure: `runDirectWriteTask` waited fixed 900ms and triggered `paused_focus` during initial app launch; replaced with bounded window polling (`waiting_for_window`), `AttachThreadInput` foreground activation, and Situation A vs Situation B focus-loss separation.
+  5. Transcript border: Replaced directional arrows with continuous clockwise white light beam (`drawWhiteBeamBorderCanvas`).
+- **Verification**: `tsc`, `eslint`, `vitest` (21 files / 61 tests), Electron `companion.html` probe (all 9 appearances non-zero pixels, 0 JS errors), and `release-v1.1.0-beta.3` packaged startup.
+
+## v1.1.0-beta.4 Master Optimization, Classic Orb Restoration & Identity (12 December 2026)
+
+- **Classic Orb Restoration**: Restored exact Beta 1 Fibonacci sphere + central eye ("Heart") in `classic-orb.js`, removed all 8 alternative appearances (`saturn`, `gyroscope`, `fusion`, `black_hole`, `solar`, `satellite`, `pulse`, `ultron_face`), and migrated saved configs safely via `migrateAppearance()`.
+- **Global Theme & CSS Fixes**: Implemented `src/theme.ts` (`Crimson`, `Ice Blue`, `Electric Blue`, `Purple`, `Emerald`, `Gold`, `White`, `Custom HEX`), fixed native `<select>`/`<option:checked>` dark-mode contrast in `src/style.css`, and simplified `src/appearance-studio.tsx`.
+- **Chamfered HUD & 8s White Beam**: Added `drawChamferedBeamBorderCanvas` matching the chamfered segmented HUD perimeter + exterior dots + continuous 8s clockwise white beam.
+- **Identity Layer**: Added `electron/identity.ts` (`Tirth Patel` creator vs underlying cloud provider model) across Gemini Live, chat, agent, and long-form generation.
+- **Verified**: `tsc`, `eslint`, `vitest` (23 files / 63 tests), Electron companion screenshots (`975ms` load, `103 MB` RSS, `0` JS errors), and `release-v1.1.0-beta.4` packaging.
+
+## v1.1.0-beta.5 UI Correction, Theme Sync & Performance (13 December 2026)
+
+- **Root Causes Fixed**:
+  1. Invisible/over-bright selected nav items: `.px::before` used semi-transparent `--selected-fill` over `.px { background: var(--bc) }` (solid `--accent`), bleeding solid accent behind `color: var(--accent)`. Fixed with opaque `var(--panel)` base and `color: var(--ink)`.
+  2. Clipped `Command Center`: Widened `--side` from `148px` to `176px` (`150px` compact).
+  3. Red sliders in non-crimson themes: Removed hardcoded `#ff3656` in `.rvcSection` and added explicit WebKit `::-webkit-slider-runnable-track` / `::-webkit-slider-thumb` theme tokens.
+  4. Thin grey-line color pickers: Excluded `[type=color]`/`[type=range]` from `.panel input` padding and styled `44x32` color swatches.
+- **Verified**: `tsc`, `eslint`, `vitest` (23 files / 63 tests), live Electron UI screenshots across Crimson, Electric Blue, Emerald, Purple, and White (`openMs: 1142`, `selectedCount: 1`, `ccWidth: 150.4`, `colorInputHeight: 32`, `0` JS errors), and `release-v1.1.0-beta.5` packaging.
+
+## v1.1.0-beta.6 Minimal UI, Dual 2D/3D Orb, Agent Skills & Performance (13 December 2026)
+
+- **WCAG Contrast & Minimal 11-Section UI**: Added `--selected-text` and updated `--accent-ink` luminance threshold in `src/theme.ts` (fixing Gold & Idle selected button readability), implemented borderless minimal 11-section sidebar in `src/style.css` / `src/main.tsx`, and consolidated Command Center, Theme & Orb, Permissions, Screen, Background, and Diagnostics into collapsible sections.
+- **Dual 2D / 3D Orb Rendering**: Added `createPixel2DRenderer()` to `classic-orb.js` with `rendererMode: '2d' | '3d'` (`electron/companion.ts`, `companion.js`, `src/appearance-studio.tsx`), instantiating only the active engine (`0.798 ms/frame` 3D, `1.018 ms/frame` 2D at `92 MB` RSS in Electron benchmark).
+- **Agent Skills (`SKILL.md`)**: Added `electron/skills.ts`, `electron/skills.test.ts`, 6 built-in `skills/*/SKILL.md` packages, `skills:*` IPC handlers, progressive skill context injection, and `src/abilities.tsx` (`BUILT-IN`, `INSTALLED SKILLS`, `SKILL LIBRARY`).
+- **Verified**: `tsc`, `eslint`, `vitest` (29 files / 77 tests), `vite build`, `tsc -p electron/tsconfig.json`, live Windows Notepad UIA + Computer-Use E2E (`767 ms` / `31` UI elements), native `.pdf`/`.docx`/`.xlsx`/`.pptx` generation (`electron/document-gen.ts`), Electron 2D/3D orb benchmark (`0.798 ms/frame` 3D, `1.018 ms/frame` 2D at `92 MB` RSS), staged startup (`190 ms` packaged Phase 1), 8-theme floating input sync, pre-update backup/versioned Beta 1->Beta 6 migrations/SHA256 updater (`electron/updater.ts`, `electron/migrations.ts`), and `release-v1.1.0-beta.6-hotfix.1` packaging.

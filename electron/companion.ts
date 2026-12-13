@@ -2,6 +2,53 @@ import { BrowserWindow, screen, ipcMain } from 'electron';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+export type DragOutcome = 'none' | 'drag-start' | 'drag-end' | 'click';
+
+export function createDragStateMachine(thresholdPx = 6) {
+  let pointerDown = false;
+  let dragging = false;
+  let pointerId: number | null = null;
+  let startX = 0;
+  let startY = 0;
+
+  return {
+    isDragging: () => dragging,
+    isPointerDown: () => pointerDown,
+    pointerDown: (id: number, x: number, y: number, button = 0) => {
+      if (button !== 0) return;
+      pointerDown = true;
+      dragging = false;
+      pointerId = id;
+      startX = x;
+      startY = y;
+    },
+    pointerMove: (id: number, x: number, y: number): DragOutcome => {
+      if (!pointerDown || dragging || id !== pointerId) return 'none';
+      if (Math.hypot(x - startX, y - startY) >= thresholdPx) {
+        dragging = true;
+        return 'drag-start';
+      }
+      return 'none';
+    },
+    pointerUp: (id: number, detail = 1): DragOutcome => {
+      if (!pointerDown || id !== pointerId) return 'none';
+      const wasDragging = dragging;
+      pointerDown = false;
+      dragging = false;
+      pointerId = null;
+      if (wasDragging) return 'drag-end';
+      return detail === 1 ? 'click' : 'none';
+    },
+    cancel: (): DragOutcome => {
+      const wasDragging = dragging;
+      pointerDown = false;
+      dragging = false;
+      pointerId = null;
+      return wasDragging ? 'drag-end' : 'none';
+    }
+  };
+}
+
 export type CompanionState =
   | 'starting'
   | 'idle'
@@ -13,6 +60,7 @@ export type CompanionState =
   | 'searching'
   | 'success'
   | 'error'
+  | 'confused'
   | 'sleeping'
   | 'disconnected'
   | 'materializing'
@@ -20,9 +68,106 @@ export type CompanionState =
 
 export type CompanionSize = 'small' | 'default' | 'large';
 
-export type AnimationPreset = 'classic' | 'cinematic' | 'energy' | 'minimal' | 'performance';
+export type AnimationPreset = 'classic' | 'cinematic' | 'energy' | 'minimal' | 'performance' | 'ultra_performance';
+
+export type OrbRendererMode = '2d' | '3d';
+
+export type CompanionAppearanceId = 'classic';
+
+export type ThemePresetId =
+  | 'crimson'
+  | 'ice_blue'
+  | 'electric_blue'
+  | 'purple'
+  | 'emerald'
+  | 'gold'
+  | 'white'
+  | 'custom';
+
+export const THEME_PRESETS: Record<Exclude<ThemePresetId, 'custom'>, {
+  label: string;
+  primaryColor: string;
+  secondaryColor: string;
+  highlightColor: string;
+  shadowColor: string;
+  glowColor: string;
+  eyeColor: string;
+}> = {
+  crimson: {
+    label: 'Crimson',
+    primaryColor: '#FF334F',
+    secondaryColor: '#8DEBFF',
+    highlightColor: '#FF8997',
+    shadowColor: '#7A1028',
+    glowColor: '#FF334F',
+    eyeColor: '#FF334F'
+  },
+  ice_blue: {
+    label: 'Ice Blue',
+    primaryColor: '#8DEBFF',
+    secondaryColor: '#FFF0F2',
+    highlightColor: '#D8F8FF',
+    shadowColor: '#1B5E73',
+    glowColor: '#8DEBFF',
+    eyeColor: '#D8F8FF'
+  },
+  electric_blue: {
+    label: 'Electric Blue',
+    primaryColor: '#367BFF',
+    secondaryColor: '#8DEBFF',
+    highlightColor: '#9BC0FF',
+    shadowColor: '#122E7A',
+    glowColor: '#367BFF',
+    eyeColor: '#8DEBFF'
+  },
+  purple: {
+    label: 'Purple',
+    primaryColor: '#A855F7',
+    secondaryColor: '#8DEBFF',
+    highlightColor: '#D8B4FE',
+    shadowColor: '#4C1D95',
+    glowColor: '#A855F7',
+    eyeColor: '#E9D5FF'
+  },
+  emerald: {
+    label: 'Emerald',
+    primaryColor: '#22C55E',
+    secondaryColor: '#8DEBFF',
+    highlightColor: '#86EFAC',
+    shadowColor: '#14532D',
+    glowColor: '#22C55E',
+    eyeColor: '#86EFAC'
+  },
+  gold: {
+    label: 'Gold',
+    primaryColor: '#F59E0B',
+    secondaryColor: '#FFF0F2',
+    highlightColor: '#FDE68A',
+    shadowColor: '#78350F',
+    glowColor: '#F59E0B',
+    eyeColor: '#FEF3C7'
+  },
+  white: {
+    label: 'White',
+    primaryColor: '#FFFFFF',
+    secondaryColor: '#8DEBFF',
+    highlightColor: '#FFFFFF',
+    shadowColor: '#525252',
+    glowColor: '#E5E5E5',
+    eyeColor: '#FFFFFF'
+  }
+};
 
 export type CompanionAppearance = {
+  appearanceMode: CompanionAppearanceId;
+  rendererMode: OrbRendererMode;
+  themePreset: ThemePresetId;
+  primaryColor: string;
+  secondaryColor: string;
+  highlightColor: string;
+  shadowColor: string;
+  glowColor: string;
+  eyeColor: string;
   size: CompanionSize;
   opacity: number;
   preset: AnimationPreset;
@@ -38,7 +183,6 @@ export type CompanionAppearance = {
   maxFps: number;
   glowIntensity: number;
   iceBlueAccent: boolean;
-  cursorFollowing: boolean;
   idleMovement: boolean;
   clickThrough: boolean;
   fullscreenHide: boolean;
@@ -49,6 +193,15 @@ export type CompanionAppearance = {
 };
 
 export const defaultCompanionAppearance: CompanionAppearance = {
+  appearanceMode: 'classic',
+  rendererMode: '3d',
+  themePreset: 'crimson',
+  primaryColor: '#FF334F',
+  secondaryColor: '#8DEBFF',
+  highlightColor: '#FF8997',
+  shadowColor: '#7A1028',
+  glowColor: '#FF334F',
+  eyeColor: '#FF334F',
   size: 'default',
   opacity: 0.96,
   preset: 'cinematic',
@@ -64,7 +217,6 @@ export const defaultCompanionAppearance: CompanionAppearance = {
   maxFps: 60,
   glowIntensity: 1,
   iceBlueAccent: true,
-  cursorFollowing: false,
   idleMovement: true,
   clickThrough: true,
   fullscreenHide: false,
@@ -72,6 +224,23 @@ export const defaultCompanionAppearance: CompanionAppearance = {
   bubbleDurationMs: 8500,
   showStatusLabel: false
 };
+
+export function migrateAppearance(saved?: Record<string, unknown>): CompanionAppearance {
+  const rawTheme = typeof saved?.themePreset === 'string' ? saved.themePreset : 'crimson';
+  const mappedTheme: ThemePresetId =
+    rawTheme === 'ultron_crimson' ? 'crimson' :
+    rawTheme === 'quantum_purple' ? 'purple' :
+    rawTheme === 'solar_gold' ? 'gold' :
+    rawTheme === 'monochrome' ? 'white' :
+    (rawTheme in THEME_PRESETS || rawTheme === 'custom') ? (rawTheme as ThemePresetId) : 'crimson';
+  return {
+    ...defaultCompanionAppearance,
+    ...(saved ?? {}),
+    appearanceMode: 'classic',
+    rendererMode: saved?.rendererMode === '2d' ? '2d' : '3d',
+    themePreset: mappedTheme
+  };
+}
 
 export type CompanionController = {
   show(centerIfHidden?: boolean): void;
@@ -88,6 +257,7 @@ export type CompanionController = {
   setAudioBands(bands: { rms: number; peak: number; low: number; mid: number; high: number }): void;
   setAppearance(patch: Partial<CompanionAppearance>): CompanionAppearance;
   getAppearance(): CompanionAppearance;
+  getRenderDiagnostics(): { initialized: boolean; selectedAppearance: string; canvasWidth: number; canvasHeight: number; fps: number; faceLoaded: boolean; lastError: string | null };
   resetPosition(): void;
   centerOnMonitor(): void;
   moveTo(x: number, y: number): void;
@@ -118,12 +288,29 @@ function normalizeState(state: string): string {
   return validStates.has(state) ? state : 'idle';
 }
 
-function clampToWorkArea(x: number, y: number, width: number, height: number): { x: number; y: number } {
-  const display = screen.getDisplayNearestPoint({ x: Math.round(x + width / 2), y: Math.round(y + height / 2) });
+function clampToWorkArea(
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+  referencePoint?: { x: number; y: number }
+): { x: number; y: number } {
+  const display = screen.getDisplayNearestPoint(
+    referencePoint ?? { x: Math.round(x + width / 2), y: Math.round(y + height * 0.68) }
+  );
   const area = display.workArea;
+  // Clamp the visible orb core (not the outer transparent transcript/input padding)
+  // so the visible orb itself can be dragged into all 4 screen corners.
+  const orbHalf = Math.round(Math.min(width, height) * 0.22);
+  const orbCenterOffsetX = Math.round(width * 0.5);
+  const orbCenterOffsetY = Math.round(height * 0.68);
+  const minX = area.x + orbHalf - orbCenterOffsetX;
+  const maxX = area.x + area.width - orbHalf - orbCenterOffsetX;
+  const minY = area.y + orbHalf - orbCenterOffsetY;
+  const maxY = area.y + area.height - orbHalf - orbCenterOffsetY;
   return {
-    x: Math.round(Math.min(Math.max(x, area.x + 8), area.x + area.width - width - 8)),
-    y: Math.round(Math.min(Math.max(y, area.y + 8), area.y + area.height - height - 8))
+    x: Math.round(Math.min(Math.max(x, minX), Math.max(minX, maxX))),
+    y: Math.round(Math.min(Math.max(y, minY), Math.max(minY, maxY)))
   };
 }
 
@@ -135,13 +322,13 @@ export function createCompanion(handlers: {
   onWakeFromHidden?: () => void;
   initialAppearance?: Partial<CompanionAppearance>;
 }): CompanionController {
-  let appearance: CompanionAppearance = { ...defaultCompanionAppearance, ...(handlers.initialAppearance ?? {}) };
-  let followTimer: NodeJS.Timeout | undefined;
+  let appearance: CompanionAppearance = migrateAppearance(handlers.initialAppearance as Record<string, unknown> | undefined);
   let dragTimer: NodeJS.Timeout | undefined;
   let hideTimer: NodeJS.Timeout | undefined;
   let moveAnimTimer: NodeJS.Timeout | undefined;
   let currentOpacity = appearance.opacity;
   let isInteractive = false;
+  let isDragging = false;
 
   const dims = dimensions[appearance.size];
   const primary = screen.getPrimaryDisplay().workArea;
@@ -223,23 +410,13 @@ export function createCompanion(handlers: {
     }, 520);
   };
 
-  const updateFollow = (enabled: boolean) => {
-    if (followTimer) { clearInterval(followTimer); followTimer = undefined; }
-    if (!enabled) return;
-    followTimer = setInterval(() => {
-      if (window.isDestroyed() || !window.isVisible() || isInteractive) return;
-      const pointer = screen.getCursorScreenPoint();
-      const bounds = window.getBounds();
-      const target = clampToWorkArea(pointer.x + 28, pointer.y + 28, bounds.width, bounds.height);
-      const nextX = bounds.x + (target.x - bounds.x) * 0.22;
-      const nextY = bounds.y + (target.y - bounds.y) * 0.22;
-      if (Math.abs(nextX - bounds.x) >= 1 || Math.abs(nextY - bounds.y) >= 1) {
-        window.setPosition(Math.round(nextX), Math.round(nextY));
-      }
-    }, 40);
+  const stopDragTimer = () => {
+    if (dragTimer) {
+      clearInterval(dragTimer);
+      dragTimer = undefined;
+    }
   };
-
-  updateFollow(appearance.cursorFollowing);
+  window.on('hide', () => { isDragging = false; stopDragTimer(); });
 
   const inputHandler = (event: Electron.IpcMainEvent, value: unknown) => {
     if (event.sender !== window.webContents) return;
@@ -248,8 +425,12 @@ export function createCompanion(handlers: {
     }
   };
   const interactionHandler = (event: Electron.IpcMainEvent, interactive: unknown) => {
-    if (event.sender !== window.webContents) return;
+    if (event.sender !== window.webContents || window.isDestroyed()) return;
     isInteractive = interactive === true;
+    if (isDragging) {
+      window.setIgnoreMouseEvents(false);
+      return;
+    }
     if (appearance.clickThrough) {
       window.setIgnoreMouseEvents(!isInteractive, { forward: true });
     } else {
@@ -257,18 +438,21 @@ export function createCompanion(handlers: {
     }
   };
   const dragStartHandler = (event: Electron.IpcMainEvent) => {
-    if (event.sender !== window.webContents || window.isDestroyed()) return;
-    if (dragTimer) clearInterval(dragTimer);
+    if (event.sender !== window.webContents || window.isDestroyed() || !window.isVisible()) return;
+    stopDragTimer();
+    isDragging = true;
+    window.setIgnoreMouseEvents(false);
     const startCursor = screen.getCursorScreenPoint();
     const startBounds = window.getBounds();
+    const lockedWidth = startBounds.width;
+    const lockedHeight = startBounds.height;
     const offsetX = startCursor.x - startBounds.x;
     const offsetY = startCursor.y - startBounds.y;
     dragTimer = setInterval(() => {
-      if (window.isDestroyed()) { clearInterval(dragTimer); dragTimer = undefined; return; }
+      if (window.isDestroyed() || !window.isVisible()) { isDragging = false; stopDragTimer(); return; }
       const cursor = screen.getCursorScreenPoint();
-      const bounds = window.getBounds();
-      const clamped = clampToWorkArea(cursor.x - offsetX, cursor.y - offsetY, bounds.width, bounds.height);
-      window.setPosition(clamped.x, clamped.y);
+      const clamped = clampToWorkArea(cursor.x - offsetX, cursor.y - offsetY, lockedWidth, lockedHeight, cursor);
+      window.setBounds({ x: clamped.x, y: clamped.y, width: lockedWidth, height: lockedHeight });
     }, 16);
   };
   const dragHandler = (event: Electron.IpcMainEvent, payload: unknown) => {
@@ -277,15 +461,20 @@ export function createCompanion(handlers: {
     const { dx, dy } = payload as { dx?: number; dy?: number };
     if (typeof dx !== 'number' || typeof dy !== 'number' || !Number.isFinite(dx) || !Number.isFinite(dy)) return;
     const bounds = window.getBounds();
-    const clamped = clampToWorkArea(bounds.x + dx, bounds.y + dy, bounds.width, bounds.height);
-    window.setPosition(clamped.x, clamped.y);
+    const cursor = screen.getCursorScreenPoint();
+    const clamped = clampToWorkArea(bounds.x + dx, bounds.y + dy, bounds.width, bounds.height, cursor);
+    window.setBounds({ x: clamped.x, y: clamped.y, width: bounds.width, height: bounds.height });
   };
   const dragEndHandler = (event: Electron.IpcMainEvent) => {
     if (event.sender !== window.webContents || window.isDestroyed()) return;
-    if (dragTimer) { clearInterval(dragTimer); dragTimer = undefined; }
+    isDragging = false;
+    stopDragTimer();
     const bounds = window.getBounds();
     appearance = { ...appearance, position: { x: bounds.x, y: bounds.y } };
     handlers.onPositionSaved({ x: bounds.x, y: bounds.y });
+    if (appearance.clickThrough && !isInteractive) {
+      window.setIgnoreMouseEvents(true, { forward: true });
+    }
   };
   const clickOrbHandler = (event: Electron.IpcMainEvent) => {
     if (event.sender !== window.webContents) return;
@@ -301,6 +490,29 @@ export function createCompanion(handlers: {
     if (!window.isDestroyed()) window.hide();
   };
 
+  let renderDiag = {
+    initialized: false,
+    selectedAppearance: appearance.appearanceMode as string,
+    canvasWidth: 128,
+    canvasHeight: 128,
+    fps: 0,
+    faceLoaded: false,
+    lastError: null as string | null
+  };
+  const renderDiagHandler = (event: Electron.IpcMainEvent, payload: unknown) => {
+    if (event.sender !== window.webContents || !payload || typeof payload !== 'object') return;
+    const p = payload as Record<string, unknown>;
+    renderDiag = {
+      initialized: Boolean(p.initialized),
+      selectedAppearance: typeof p.selectedAppearance === 'string' ? p.selectedAppearance : appearance.appearanceMode,
+      canvasWidth: typeof p.canvasWidth === 'number' ? p.canvasWidth : 128,
+      canvasHeight: typeof p.canvasHeight === 'number' ? p.canvasHeight : 128,
+      fps: typeof p.fps === 'number' ? p.fps : 0,
+      faceLoaded: Boolean(p.faceLoaded),
+      lastError: typeof p.lastError === 'string' ? p.lastError : null
+    };
+  };
+
   ipcMain.on('companion:submit', inputHandler);
   ipcMain.on('companion:interaction', interactionHandler);
   ipcMain.on('companion:drag-start', dragStartHandler);
@@ -309,6 +521,7 @@ export function createCompanion(handlers: {
   ipcMain.on('companion:click-orb', clickOrbHandler);
   ipcMain.on('companion:context-menu', contextMenuHandler);
   ipcMain.on('companion:disappear-done', disappearDoneHandler);
+  ipcMain.on('companion:render-diag', renderDiagHandler);
 
   const smoothMoveTo = (targetX: number, targetY: number) => {
     if (moveAnimTimer) clearInterval(moveAnimTimer);
@@ -346,7 +559,7 @@ export function createCompanion(handlers: {
     setAudioBands: bands => send('companion:audio-bands', bands),
     setAppearance: patch => {
       const prevSize = appearance.size;
-      appearance = { ...appearance, ...patch, cursorFollowing: false };
+      appearance = migrateAppearance({ ...appearance, ...patch });
       if (!window.isDestroyed()) {
         if (patch.opacity !== undefined) {
           currentOpacity = Math.max(0.2, Math.min(1, appearance.opacity));
@@ -361,14 +574,12 @@ export function createCompanion(handlers: {
         if (patch.clickThrough !== undefined) {
           window.setIgnoreMouseEvents(appearance.clickThrough && !isInteractive, { forward: appearance.clickThrough });
         }
-        if (patch.cursorFollowing !== undefined) {
-          updateFollow(appearance.cursorFollowing);
-        }
       }
       send('companion:appearance', appearance);
       return appearance;
     },
     getAppearance: () => appearance,
+    getRenderDiagnostics: () => renderDiag,
     resetPosition: () => {
       if (window.isDestroyed()) return;
       const area = screen.getPrimaryDisplay().workArea;
@@ -418,8 +629,7 @@ export function createCompanion(handlers: {
     },
     dispose: () => {
       if (hideTimer) clearTimeout(hideTimer);
-      if (followTimer) clearInterval(followTimer);
-      if (dragTimer) clearInterval(dragTimer);
+      stopDragTimer();
       if (moveAnimTimer) clearInterval(moveAnimTimer);
       ipcMain.off('companion:submit', inputHandler);
       ipcMain.off('companion:interaction', interactionHandler);
@@ -429,6 +639,7 @@ export function createCompanion(handlers: {
       ipcMain.off('companion:click-orb', clickOrbHandler);
       ipcMain.off('companion:context-menu', contextMenuHandler);
       ipcMain.off('companion:disappear-done', disappearDoneHandler);
+      ipcMain.off('companion:render-diag', renderDiagHandler);
       if (!window.isDestroyed()) window.destroy();
     }
   };

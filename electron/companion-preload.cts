@@ -15,6 +15,7 @@ contextBridge.exposeInMainWorld('companion', {
   clickOrb: () => ipcRenderer.send('companion:click-orb'),
   contextMenu: () => ipcRenderer.send('companion:context-menu'),
   disappearDone: () => ipcRenderer.send('companion:disappear-done'),
+  reportRenderDiag: (diag: Record<string, unknown>) => ipcRenderer.send('companion:render-diag', diag),
   onState: (callback: (state: string) => void) => on('companion:state', callback),
   onResponse: (callback: (payload: { text: string; streaming?: boolean }) => void) => on('companion:response', callback),
   onTranscript: (callback: (payload: { speaker: 'user' | 'assistant'; text: string; streaming?: boolean; final?: boolean; turnId?: number; interrupted?: boolean }) => void) => on('companion:transcript', callback),

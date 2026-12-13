@@ -3,6 +3,8 @@ import type { Storage } from './storage.js';
 import type { ReminderScheduler } from './scheduler.js';
 import { automationSchemas, automationReadOnlyTools, type AutomationTool, type DesktopAutomation } from './automation.js';
 import type { WindowsAppDiscovery } from './apps.js';
+import { osSchemas, osReadOnlyTools, type OsToolName, type WindowsControlService } from './windows-control.js';
+import { generateDocumentFile } from './document-gen.js';
 
 const timeInput = z.object({ timeZone: z.string().min(1).max(100).optional() }).strict();
 const calculateInput = z.object({ operation: z.enum(['add', 'subtract', 'multiply', 'divide']), a: z.number().finite(), b: z.number().finite() }).strict();
@@ -16,6 +18,24 @@ const searchAppsInput = z.object({ query: z.string().trim().min(1).max(200) }).s
 const launchAppInput = z.object({ appId: z.string().trim().min(1).max(200).optional(), query: z.string().trim().min(1).max(200).optional() }).strict().refine(v => Boolean(v.appId || v.query), 'Provide appId or query.');
 const inspectScreenInput = z.object({ question: z.string().trim().min(1).max(1000), highlightTarget: z.boolean().optional() }).strict();
 const longFormInput = z.object({ prompt: z.string().trim().min(1).max(8000), kind: z.enum(['essay', 'program', 'report', 'explanation']).optional() }).strict();
+const directWriteInput = z.object({
+  targetApp: z.string().trim().min(1).max(120),
+  prompt: z.string().trim().min(1).max(8000),
+  mode: z.enum(['live_streaming', 'natural_typing', 'fast_writing', 'complete_paste']).optional(),
+  kind: z.enum(['essay', 'program', 'report', 'letter', 'documentation']).optional()
+}).strict();
+const documentInput = z.object({
+  format: z.enum(['pdf', 'docx', 'xlsx', 'pptx']),
+  outputPath: z.string().trim().min(1).max(1024),
+  title: z.string().trim().min(1).max(240),
+  subtitle: z.string().max(400).optional(),
+  sections: z.array(z.object({
+    heading: z.string().max(240).optional(),
+    body: z.string().max(40000).optional(),
+    bullets: z.array(z.string().max(500)).max(60).optional(),
+    rows: z.array(z.array(z.string().max(500)).max(24)).max(200).optional()
+  })).min(1).max(40)
+}).strict();
 
 export const toolSchemas = {
   current_time: timeInput,
@@ -31,11 +51,14 @@ export const toolSchemas = {
   launch_application: launchAppInput,
   inspect_current_screen: inspectScreenInput,
   generate_long_form_content: longFormInput,
+  direct_write_to_app: directWriteInput,
+  generate_document: documentInput,
   get_display_information: z.object({}).strict(),
   start_screen_sharing: z.object({}).strict(),
   stop_screen_sharing: z.object({}).strict(),
   clear_screen_annotations: z.object({}).strict(),
   ...automationSchemas,
+  ...osSchemas
 };
 export type ToolName = keyof typeof toolSchemas;
 export type ToolCall = { name: ToolName; arguments: unknown };
@@ -71,7 +94,10 @@ export class AgentEngine {
     private readonly inspectScreen?: ScreenInspectorGateway,
     private readonly screenControl?: ScreenControlGateway,
     private readonly onProgress?: (message: string) => void,
-    private readonly runLongForm?: LongFormGateway) {}
+    private readonly runLongForm?: LongFormGateway,
+    private readonly runDirectWrite?: (input: { targetApp: string; prompt: string; mode?: string; kind?: string }, signal?: AbortSignal) => Promise<unknown>,
+    private readonly windowsControl?: WindowsControlService,
+    private readonly openExternalUri: (target: string) => Promise<void> = async () => {}) {}
 
   history(): ToolEvent[] { return this.events.map(event => ({ ...event })); }
 
@@ -200,6 +226,19 @@ export class AgentEngine {
         this.onProgress?.(`Generating complete ${args.kind ?? 'long-form'} content...`);
         return this.runLongForm(args.prompt, args.kind, signal);
       }
+      case 'direct_write_to_app': {
+        const args = directWriteInput.parse(call.arguments);
+        if (!this.runDirectWrite) throw new Error('Direct streaming writing is unavailable.');
+        await this.requireApproval(call, signal);
+        this.onProgress?.(`Opening ${args.targetApp} and streaming content...`);
+        return this.runDirectWrite(args, signal);
+      }
+      case 'generate_document': {
+        const args = documentInput.parse(call.arguments);
+        await this.requireApproval(call, signal);
+        this.onProgress?.(`Generating ${args.format.toUpperCase()} document...`);
+        return generateDocumentFile(args);
+      }
       case 'get_display_information': {
         if (!this.screenControl) throw new Error('Screen information is unavailable.');
         return this.screenControl.displayInfo();
@@ -217,6 +256,25 @@ export class AgentEngine {
       case 'clear_screen_annotations': {
         this.screenControl?.clearAnnotations();
         return { cleared: true };
+      }
+      case 'os_get_volume':
+      case 'os_set_volume':
+      case 'os_adjust_volume':
+      case 'os_set_mute':
+      case 'os_get_brightness':
+      case 'os_set_brightness':
+      case 'os_adjust_brightness':
+      case 'os_media_control':
+      case 'os_get_power_battery':
+      case 'os_power_action':
+      case 'os_get_network_status':
+      case 'os_get_system_info':
+      case 'os_window_manage':
+      case 'os_open_settings_page': {
+        const osTool = call.name as OsToolName;
+        if (!this.windowsControl) throw new Error('Windows OS control service is unavailable.');
+        if (!osReadOnlyTools.has(osTool)) await this.requireApproval(call, signal);
+        return this.windowsControl.execute(osTool, call.arguments, this.openExternalUri, signal);
       }
     }
   }

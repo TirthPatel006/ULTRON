@@ -74,7 +74,7 @@ export function PermissionsPanel({ bridge }: { bridge: PermissionsBridge }) {
         <button className="primary px" onClick={() => void enableRoutine()}>ENABLE ALL ROUTINE PERMISSIONS</button>
         <button className="smallButton px" onClick={() => void resetAll()}>RESET PERMISSIONS</button>
       </div>
-      {status && <p className="muted" style={{ color: '#8DEBFF' }}>{status}</p>}
+      {status && <p className="muted" style={{ color: 'var(--secondary-accent)' }}>{status}</p>}
       <div className="log">
         {entries.map(entry => (
           <div className="settingRow" key={entry.capability}>

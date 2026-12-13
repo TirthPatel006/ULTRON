@@ -26,7 +26,9 @@ export const permissionCapabilities = [
   'background_operation',
   'global_shortcuts',
   'windows_startup',
-  'mcp_integrations'
+  'mcp_integrations',
+  'os_audio_brightness',
+  'os_power_control'
 ] as const;
 
 export type PermissionCapability = typeof permissionCapabilities[number];
@@ -67,7 +69,9 @@ const CAPABILITY_META: Record<PermissionCapability, { label: string; description
   background_operation: { label: 'Background operation', description: 'Keep floating companion and tray active when settings close', routine: true, defaultScope: 'System tray & companion' },
   global_shortcuts: { label: 'Global shortcuts', description: 'Register system-wide hotkeys for voice, text, and screen', routine: true, defaultScope: 'ULTRON hotkeys' },
   windows_startup: { label: 'Windows startup', description: 'Optional automatic launch when signing into Windows', routine: false, defaultScope: 'User login item' },
-  mcp_integrations: { label: 'Approved MCP tools', description: 'Invoke tools on user-connected MCP servers', routine: false, defaultScope: 'Connected MCP servers' }
+  mcp_integrations: { label: 'Approved MCP tools', description: 'Invoke tools on user-connected MCP servers', routine: false, defaultScope: 'Connected MCP servers' },
+  os_audio_brightness: { label: 'Volume, brightness & media', description: 'Adjust Windows master volume, mute, display brightness, and media keys', routine: true, defaultScope: 'Windows audio & display' },
+  os_power_control: { label: 'Power & session state', description: 'Lock workstation, sleep, hibernate, restart, or shut down Windows', routine: false, defaultScope: 'Windows power state' }
 };
 
 const modeSchema = z.enum(['not_configured', 'allow_once', 'always_allow', 'ask_every_time', 'denied']);
@@ -90,6 +94,7 @@ export function toolToPermission(toolName: string): { capability: PermissionCapa
     case 'launch_application':
     case 'desktop_launch_app': return { capability: 'app_launching' };
     case 'desktop_focus_window':
+    case 'desktop_window_state':
     case 'desktop_list_apps':
     case 'desktop_list_windows':
     case 'desktop_get_active_window': return { capability: 'window_management' };
@@ -98,10 +103,17 @@ export function toolToPermission(toolName: string): { capability: PermissionCapa
     case 'desktop_click_element':
     case 'desktop_move_mouse':
     case 'desktop_click':
+    case 'desktop_mouse_down':
+    case 'desktop_mouse_up':
+    case 'desktop_drag_drop':
+    case 'desktop_release_input':
     case 'desktop_scroll': return { capability: 'mouse_interaction' };
     case 'desktop_type_text':
+    case 'direct_write_to_app':
+    case 'desktop_hotkey':
     case 'desktop_shortcut': return { capability: 'keyboard_interaction' };
     case 'desktop_create_folder':
+    case 'generate_document':
     case 'desktop_write_file': return { capability: 'file_create' };
     case 'desktop_copy_file': return { capability: 'file_edit', alwaysConfirm: true };
     case 'desktop_open_path':
@@ -109,6 +121,15 @@ export function toolToPermission(toolName: string): { capability: PermissionCapa
     case 'desktop_open_website': return { capability: 'app_launching' };
     case 'inspect_current_screen': return { capability: 'screen_capture' };
     case 'call_mcp_tool': return { capability: 'mcp_integrations', alwaysConfirm: true };
+    case 'os_set_volume':
+    case 'os_adjust_volume':
+    case 'os_set_mute':
+    case 'os_set_brightness':
+    case 'os_adjust_brightness':
+    case 'os_media_control': return { capability: 'os_audio_brightness' };
+    case 'os_window_manage': return { capability: 'window_management' };
+    case 'os_open_settings_page': return { capability: 'app_launching' };
+    case 'os_power_action': return { capability: 'os_power_control', alwaysConfirm: true };
     default: return null;
   }
 }

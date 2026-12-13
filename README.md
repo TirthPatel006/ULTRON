@@ -11,11 +11,14 @@
 </p>
 
 <p align="center">
-  <strong>U L T R O N</strong> — <em>Your desktop. Your intelligence. Your ULTRON.</em>
+  <strong>U L T R O N &nbsp; 1 . 1</strong> — <em>See. Understand. Think. Act.</em>
+</p>
+<p align="center">
+  <sub>ULTRON 1.1 — The Agentic Intelligence Update (<code>v1.1.0-beta.6</code>)</sub>
 </p>
 
 <p align="center">
-  <a href="https://github.com/TirthPatel006/ULTRON/releases/tag/v1.0.0-beta.1">
+  <a href="https://github.com/TirthPatel006/ULTRON/releases/tag/v1.1.0-beta.6">
     <img src="https://img.shields.io/github/v/release/TirthPatel006/ULTRON?include_prereleases&label=Release&color=FF334F&labelColor=100609&style=flat-square" alt="Release Version" />
   </a>
   <a href="https://github.com/TirthPatel006/ULTRON/actions/workflows/ci.yml">
@@ -49,18 +52,20 @@ Install and launch ULTRON directly from Windows Command Prompt without needing a
 ### Option A: Windows Installer (Recommended)
 
 ```cmd
-curl.exe -fL "https://github.com/TirthPatel006/ULTRON/releases/download/v1.0.0-beta.1/ULTRON-Setup-1.0.0-beta.1-x64.exe" -o "%TEMP%\ULTRON-Setup.exe" && start "" "%TEMP%\ULTRON-Setup.exe"
+curl.exe -fL "https://github.com/TirthPatel006/ULTRON/releases/download/v1.1.0-beta.6/ULTRON-Setup-1.1.0-beta.6-x64.exe" -o "%TEMP%\ULTRON-Setup.exe" && start "" "%TEMP%\ULTRON-Setup.exe"
 ```
 
-This command downloads the official `ULTRON-Setup-1.0.0-beta.1-x64.exe` installer to your `%TEMP%` folder and launches it automatically once the download completes.
+This command downloads the official `ULTRON-Setup-1.1.0-beta.6-x64.exe` installer to your `%TEMP%` folder and launches it automatically once the download completes.
 
 ### Option B: Portable Edition (No Installation Required)
 
 ```cmd
-curl.exe -fL "https://github.com/TirthPatel006/ULTRON/releases/download/v1.0.0-beta.1/ULTRON-Portable-1.0.0-beta.1-x64.exe" -o "%USERPROFILE%\Downloads\ULTRON-Portable.exe" && start "" "%USERPROFILE%\Downloads\ULTRON-Portable.exe"
+curl.exe -fL "https://github.com/TirthPatel006/ULTRON/releases/download/v1.1.0-beta.6/ULTRON-Portable-1.1.0-beta.6-x64.exe" -o "%USERPROFILE%\Downloads\ULTRON-Portable.exe" && start "" "%USERPROFILE%\Downloads\ULTRON-Portable.exe"
 ```
 
 The portable edition runs directly from your `Downloads` folder without modifying Start Menu shortcuts or running a traditional installer.
+
+> **Upgrading from `v1.0.0-beta.1`:** `v1.0.0-beta.1` only included manual update checking, so perform a one-time manual install of `v1.1.0-beta.6` (your existing `userData`, encrypted API credentials, SQLite memories, notes, and settings are preserved and migrated automatically). Future releases support automatic detection, downloading, backup, and installation directly inside ULTRON.
 
 ---
 
@@ -68,20 +73,20 @@ The portable edition runs directly from your `Downloads` folder without modifyin
 
 | Artifact | Description | Direct Link |
 | :--- | :--- | :--- |
-| **Windows x64 Installer** | Full NSIS installer (`ULTRON-Setup-1.0.0-beta.1-x64.exe`, 112 MB) | [Download Installer](https://github.com/TirthPatel006/ULTRON/releases/download/v1.0.0-beta.1/ULTRON-Setup-1.0.0-beta.1-x64.exe) |
-| **Windows x64 Portable** | Standalone executable (`ULTRON-Portable-1.0.0-beta.1-x64.exe`, 99.4 MB) | [Download Portable](https://github.com/TirthPatel006/ULTRON/releases/download/v1.0.0-beta.1/ULTRON-Portable-1.0.0-beta.1-x64.exe) |
-| **SHA256 Checksums** | Official release hash manifest (`SHA256SUMS.txt`) | [View SHA256SUMS.txt](https://github.com/TirthPatel006/ULTRON/releases/download/v1.0.0-beta.1/SHA256SUMS.txt) |
-| **All Releases** | Full release notes and version archive | [GitHub Releases](https://github.com/TirthPatel006/ULTRON/releases/tag/v1.0.0-beta.1) |
+| **Windows x64 Installer** | Full NSIS installer (`ULTRON-Setup-1.1.0-beta.6-x64.exe`, ~112 MB) | [Download Installer](https://github.com/TirthPatel006/ULTRON/releases/download/v1.1.0-beta.6/ULTRON-Setup-1.1.0-beta.6-x64.exe) |
+| **Windows x64 Portable** | Standalone executable (`ULTRON-Portable-1.1.0-beta.6-x64.exe`, ~99 MB) | [Download Portable](https://github.com/TirthPatel006/ULTRON/releases/download/v1.1.0-beta.6/ULTRON-Portable-1.1.0-beta.6-x64.exe) |
+| **SHA256 Checksums** | Official release hash manifest (`SHA256SUMS.txt`) | [View SHA256SUMS.txt](https://github.com/TirthPatel006/ULTRON/releases/download/v1.1.0-beta.6/SHA256SUMS.txt) |
+| **All Releases** | Full release notes and version archive | [GitHub Releases](https://github.com/TirthPatel006/ULTRON/releases/tag/v1.1.0-beta.6) |
 
 ### Verify Download Checksum (Optional)
 
-Before running the downloaded binary, you can verify its SHA256 hash in CMD and compare it with the official [SHA256SUMS.txt](https://github.com/TirthPatel006/ULTRON/releases/download/v1.0.0-beta.1/SHA256SUMS.txt):
+Before running the downloaded binary, you can verify its SHA256 hash in CMD and compare it with the official [SHA256SUMS.txt](https://github.com/TirthPatel006/ULTRON/releases/download/v1.1.0-beta.6/SHA256SUMS.txt):
 
 ```cmd
 certutil -hashfile "%TEMP%\ULTRON-Setup.exe" SHA256
 ```
 
-> **Note:** The current `v1.0.0-beta.1` executables are **unsigned**, so Windows SmartScreen may display an *Unknown publisher* prompt on first launch. Always verify the SHA256 checksum if you are unsure.
+> **Note:** The current `v1.1.0-beta.6` executables are **unsigned**, so Windows SmartScreen may display an *Unknown publisher* prompt on first launch. Always verify the SHA256 checksum if you are unsure.
 
 ---
 
@@ -97,12 +102,14 @@ ULTRON lives directly above your active Windows applications (Brave, VS Code, No
 
 ## Feature Overview
 
-- **Floating Crimson LED Companion**: Procedural 3D Bayer-dithered particle orb with 13 runtime states, 5-band audio reactivity, smooth shape morphing, center-monitor summoning, manual dragging, and synchronized Web Audio sound effects.
+- **Dual 2D Pixel & 3D Classic Companion**: Switch between the pure **2D Pixel Orb** and the original **3D Classic LED Orb** across 14 runtime states, 5-band audio reactivity, full-desktop corner dragging, click-to-listen voice activation, and theme-synced `"Ask ULTRON..."` floating input.
+- **Minimal 11-Section UI & Global Theme Engine**: Streamlined borderless sidebar (`Crimson`, `Ice Blue`, `Electric Blue`, `Purple`, `Emerald`, `Gold`, `White`, and custom HEX) with live synchronization across Settings, the companion orb, floating input, and chamfered 8s clockwise white-beam transcript HUD.
 - **Real-Time Voice & Live Subtitles**: Bidirectional Gemini Live conversations with all 30 documented native Gemini voices (`Charon` default), natural barge-in interruption, cached `"Hello, welcome boss."` wake-up greeting, and live streaming `YOU` / `ULTRON` transcripts above the orb.
-- **Adaptive Long-Form Intelligence**: Scales output token budgets (1,024 to 32,768 tokens) with bounded continuation and clipboard-backed insertion for complete essays, reports, and multi-function programs.
-- **Screen Intelligence & Desktop Annotations**: Captures the active monitor/window on demand (or streams live frames during authorized screen sharing), explains visible code/errors, and draws temporary red/ice-blue highlights directly over Windows applications.
-- **Dynamic Windows App Discovery & Automation**: Discovers installed apps from Start Menu shortcuts, Windows App Paths registry, Microsoft Store/UWP (`Get-StartApps`), and `PATH` without a hardcoded allowlist.
-- **Persistent Permissions & Second Brain**: Centralized 24-capability `PermissionManager`, SQLite FTS5 memory/notes, scheduled reminders, and MCP server integration.
+- **Real Computer Use & Windows Automation**: Windows UI Automation element inspection/invocation + DPI-aware mouse clicks (left/right/middle/double), drag-and-drop, vertical/horizontal scrolling, hotkeys, graceful window closing with unsaved-work protection, and dynamic Windows app discovery.
+- **Native Document Generation & Direct Writing**: Generates verified **PDF**, **DOCX**, **XLSX**, and **PPTX** files directly, and streams complete long-form essays, reports, and code directly into Notepad, Microsoft Word, or VS Code.
+- **Universal Cross-Provider Agent Skills (`SKILL.md`)**: Supports open-standard `SKILL.md` skills from Gemini, Claude, OpenAI Codex, Community (`geminiskill.org` / `agentskills/agentskills`), local folders, and custom skill creation with progressive disclosure and untrusted-script gating.
+- **Continuous Live Vision & Screen Annotations**: Captures active displays/windows on demand or streams adaptive live frames into Gemini Live while respecting `excludedApps`, and draws temporary HUD highlights over Windows applications.
+- **Adaptive Hardware Acceleration & Automatic Updater**: Hardware diagnostics and performance modes (`Auto`, `Battery Saver`, `Balanced`, `High Performance`, `CPU Only`), plus automatic GitHub Releases update detection, SHA256 verification, pre-update encrypted backup, and versioned SQLite/config migrations.
 
 ---
 
@@ -190,7 +197,7 @@ pnpm exec electron-builder --win nsis portable --x64 --publish never
 
 ## Known Limitations
 
-- **Unsigned executables:** Windows SmartScreen may warn on first launch of `ULTRON-Setup-1.0.0-beta.1-x64.exe` or `ULTRON-Portable-1.0.0-beta.1-x64.exe`.
+- **Unsigned executables:** Windows SmartScreen may warn on first launch of `ULTRON-Setup-1.1.0-beta.6-x64.exe` or `ULTRON-Portable-1.1.0-beta.6-x64.exe`.
 - **Windows 10 & ARM64:** Windows 10 x64 compatibility is intended but pending clean-environment verification; Windows ARM64 is not released.
 - **Cloud requirement:** Requires an active internet connection and a user-supplied Gemini API key.
 - **Optional RVC:** Local RVC voice conversion requires a user-supplied `.pth` model and Python runtime; native Gemini voices work out of the box.

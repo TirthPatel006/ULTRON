@@ -43,4 +43,5 @@ jobs:
           prerelease: ${{ contains(github.ref_name, '-') }}
           files: |
             release-dist/*.exe
+            release-dist/*.blockmap
             release-dist/SHA256SUMS.txt

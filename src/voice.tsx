@@ -382,7 +382,7 @@ export function VoicePanel({
       )}
 
       <div className="sectionLabel">STATE / {status.toUpperCase()}</div>
-      <div style={{ height: 10, width: `${Math.round(level * 100)}%`, background: '#8DEBFF', transition: 'width 60ms linear' }} />
+      <div style={{ height: 10, width: `${Math.round(level * 100)}%`, background: 'var(--secondary-accent)', transition: 'width 60ms linear' }} />
       <div className="actions">
         <button className="primary px" onPointerDown={() => { if (!workerActive) void bridge.toggleVoice?.(); }} onPointerUp={() => { if (workerActive) void bridge.toggleVoice?.(); }} onPointerCancel={() => { if (workerActive) void bridge.toggleVoice?.(); }}>HOLD TO SPEAK</button>
         <button className="smallButton px" onClick={() => void bridge.toggleVoice?.()}>{workerActive ? 'STOP MIC' : 'TOGGLE LIVE'}</button>
