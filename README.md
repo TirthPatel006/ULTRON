@@ -65,6 +65,14 @@ curl.exe -fL "https://github.com/TirthPatel006/ULTRON/releases/download/v1.1.0-b
 
 The portable edition runs directly from your `Downloads` folder without modifying Start Menu shortcuts or running a traditional installer.
 
+### Option C: Windows Package Manager (WinGet — Pending)
+
+```cmd
+winget install --id TirthPatel.ULTRON --exact
+```
+
+> **Status:** Initial WinGet submission (`microsoft/winget-pkgs#503535`) is currently open/pending review. Until merged, use Option A (Installer) or Option B (Portable) above.
+
 > **Upgrading from `v1.0.0-beta.1`:** `v1.0.0-beta.1` only included manual update checking, so perform a one-time manual install of `v1.1.0-beta.6` (your existing `userData`, encrypted API credentials, SQLite memories, notes, and settings are preserved and migrated automatically). Future releases support automatic detection, downloading, backup, and installation directly inside ULTRON.
 
 ---
